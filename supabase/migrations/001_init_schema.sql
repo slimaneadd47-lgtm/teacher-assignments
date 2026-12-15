@@ -1,0 +1,15 @@
+create table public.app_users (username text primary key, name text not null, role text not null check (role in ('admin','editor','exams','viewer')), salt text not null, hash text not null, active boolean not null default true, created_at timestamptz not null default now(), last_login timestamptz);
+create table public.app_sessions (token text primary key, username text not null, name text not null, role text not null, visit_id text, expires_at timestamptz not null);
+create index on public.app_sessions (expires_at);
+create table public.app_visits (id text primary key, hash text not null, label text not null, expires_at timestamptz not null, created_by text, created_at timestamptz not null default now(), uses int not null default 0, last_used timestamptz);
+create table public.app_state (id int primary key default 1 check (id = 1), data jsonb, version int not null default 0, last_by text, last_at timestamptz);
+insert into public.app_state (id, data, version) values (1, null, 0);
+create table public.app_archives (id text primary key, label text not null, created_at timestamptz not null default now(), created_by text, size int not null, payload text not null);
+create table public.app_login_fails (key text primary key, count int not null default 0, locked_until timestamptz);
+alter table public.app_users enable row level security;
+alter table public.app_sessions enable row level security;
+alter table public.app_visits enable row level security;
+alter table public.app_state enable row level security;
+alter table public.app_archives enable row level security;
+alter table public.app_login_fails enable row level security;
+insert into storage.buckets (id, name, public) values ('attachments','attachments', true) on conflict do nothing;
