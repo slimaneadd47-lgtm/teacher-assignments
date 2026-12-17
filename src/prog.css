@@ -60,3 +60,14 @@ details.card>summary::-webkit-details-marker{display:none}
 @keyframes icGlow{0%,100%{opacity:.75;scale:1}50%{opacity:1;scale:1.12}}
 @keyframes icShadow{0%,100%{opacity:.9;scale:1}50%{opacity:.45;scale:.72}}
 @media (prefers-reduced-motion:reduce){.htile .ic,.pgtile .ic,.htile .ic::before,.pgtile .ic::before,.htile .ic::after,.pgtile .ic::after{animation:none!important}}
+
+/* أيقونات SVG مجسّمة */
+.i3{width:68px;height:68px;overflow:visible;display:block}
+.i3b{fill:hsl(var(--h,210) 80% 56%)}
+.i3d{fill:hsl(var(--h,210) 75% 30%)}
+.i3f{fill:#fff;stroke:none}.i3s{fill:#fff;filter:drop-shadow(0 2px 1.5px rgba(0,0,0,.35))}
+.i3s .k{stroke:hsl(var(--h,210) 75% 42%);fill:none}
+.i3s path.k[stroke-width]{stroke:hsl(var(--h,210) 75% 40%)}
+.i3s rect.k:not([fill="none"]){fill:hsl(var(--h,210) 75% 45%)}
+.i3s [stroke="#fff"]{stroke:#fff}
+.htile .ic,.pgtile .ic{width:84px;height:80px;font-size:0}
