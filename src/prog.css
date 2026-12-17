@@ -97,8 +97,6 @@ details.card>summary::-webkit-details-marker{display:none}
 .htile:hover .i3,.pgtile:hover .i3{animation:i3wig .6s ease-in-out infinite}
 @keyframes i3wig{0%,100%{transform:rotate(-7deg) scale(1.1)}50%{transform:rotate(7deg) scale(1.1)}}
 @media (prefers-reduced-motion:reduce){.i3,.i3sp{animation:none!important}}
-.savebar{position:sticky;bottom:0;z-index:20;display:flex;justify-content:flex-start;padding:10px 0;margin-top:14px;background:linear-gradient(to top,var(--bg) 60%,transparent)}
-.savebar .btn{padding:10px 22px;font-weight:800;box-shadow:0 6px 18px rgba(45,127,249,.35)}
 
 /* شعار عريض كامل */
 .tbrand.wide{flex-direction:column;align-items:flex-start;gap:0}
@@ -108,3 +106,5 @@ details.card>summary::-webkit-details-marker{display:none}
 #print .dh.wide img{width:auto;height:auto;max-width:100%;max-height:95px;object-fit:contain}
 @media(max-width:700px){.tbrand .twl{height:36px;max-width:140px}}
 .tbrand .twl{height:54px;max-width:250px}.hbanner{background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 18px;margin:0 0 16px;text-align:center;box-shadow:var(--shadow)}.hbanner img{display:block;margin:0 auto;width:auto;max-width:100%;max-height:150px;object-fit:contain}
+
+.contb{margin-inline-start:6px;background:linear-gradient(135deg,#10b981,#18c1d9);color:#fff;border-color:transparent;font-weight:700}

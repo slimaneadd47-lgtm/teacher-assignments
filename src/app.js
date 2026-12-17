@@ -3946,7 +3946,7 @@ const bar=`<div class="card"><div class="toolbar"><b>التصدير والطبا
 return bar+h};
 const r0=render;
 render=function(){r0();try{const v=document.getElementById('view');if(!v||UI.route==='home')return;if(v.querySelector('.backbar'))return;
-v.insertAdjacentHTML('beforeend','<div class="savebar"><button class="btn pri" data-act="saveNext">💾 حفظ ومتابعة ←</button></div>');v.insertAdjacentHTML('afterbegin','<div class="backbar"><a class="btn" href="#/home">🏠 العودة إلى الصفحة الرئيسية</a></div>')}catch(e){}};
+v.insertAdjacentHTML('afterbegin','<div class="backbar"><a class="btn" href="#/home">🏠 العودة إلى الصفحة الرئيسية</a></div>')}catch(e){}};
 })();
 
 /* ===== صلاحيات المخرجات (تصدير/طباعة) ===== */
@@ -3968,8 +3968,27 @@ return `<div class="card" style="margin-top:14px"><h3>📤 صلاحيات الم
 Object.assign(CHG,{outP(e){mutate('صلاحيات المخرجات',e.dataset.r+' · '+e.dataset.k,()=>{const m=DB.meta;m.outPerm=m.outPerm||{};m.outPerm[e.dataset.r]=m.outPerm[e.dataset.r]||{};m.outPerm[e.dataset.r][e.dataset.k]=!!e.checked})},
 outR(e){mutate('صلاحيات المخرجات',e.dataset.p+' · '+e.dataset.r,()=>{const m=DB.meta;m.outRoutes=m.outRoutes||{};m.outRoutes[e.dataset.p]=m.outRoutes[e.dataset.p]||{};m.outRoutes[e.dataset.p][e.dataset.r]=!!e.checked})}});
 
-Object.assign(ACT,{async saveNext(){try{await Store.flush()}catch(e){return toast('تعذّر الحفظ: '+(e&&e.message||''),'bad')}
-const L=mList().map(x=>x[0]).filter(k=>k!=='home'),i=L.indexOf(UI.route);
-if(UI.route==='plan'){const ts=['dash','st','an','in','add'],t=UI.pg.tab||'dash',ix=ts.indexOf(t);if(ix>-1&&ix<ts.length-2&&!(ts[ix+1]==='add'&&!can('prog'))){UI.pg.tab=ts[ix+1];toast('✓ حُفظ — التبويب التالي');render();window.scrollTo(0,0);return}}
-toast('✓ حُفظت التعديلات');const nx=L[i+1];location.hash='#/'+(nx||'home');window.scrollTo(0,0)}});
-SAFE_ACT.add('saveNext');
+
+
+/* ===== زر «حفظ ومتابعة» عند الإدراج: يحفظ ثم يفتح/يفرّغ النموذج لإدخال التالي ===== */
+let MUTS=0;(function(){const c0=commit;commit=function(){MUTS++;return c0.apply(this,arguments)}})();
+const CONT={
+pgAdd:()=>{try{ACT.pgClear&&ACT.pgClear({dataset:{}})}catch(e){}const n=$('#pgN');if(n)n.focus()},
+plQuick:()=>{['pqN','pqF','pqE'].forEach(i=>{const x=$('#'+i);if(x)x.value=''});const n=$('#pqN');if(n)n.focus()},
+xAdd:()=>{['xa_h','xa_note'].forEach(i=>{const x=$('#'+i);if(x)x.value=''});const n=$('#xa_h');if(n)n.focus()},
+saveTeacher:()=>ACT.newTeacher({dataset:{}}),
+userSave:()=>ACT.userNew({dataset:{}})};
+Object.assign(ACT,{async saveCont(e){const a=e.dataset.cont,m0=MUTS;try{await ACT[a](e)}catch(x){return}
+await new Promise(r=>setTimeout(r,120));if(MUTS===m0)return;toast('✓ حُفظ — تابع الإدخال');const f=CONT[a];if(f)setTimeout(f,60)}});
+SAFE_ACT.add('saveCont');
+function contInject(){try{
+for(const a of Object.keys(CONT)){document.querySelectorAll('[data-act="'+a+'"]:not(.contb)').forEach(b=>{
+if(b.nextElementSibling&&b.nextElementSibling.classList.contains('contb'))return;
+if(a==='saveTeacher'&&b.dataset.id)return;
+if(a==='userSave'){const u=$('#uu');if(!u||u.disabled||u.readOnly)return}
+const c=document.createElement('button');c.type='button';c.className='btn contb';c.dataset.act='saveCont';c.dataset.cont=a;if(b.dataset.id!=null)c.dataset.id=b.dataset.id;c.textContent='💾 حفظ ومتابعة';b.after(c)})}
+const ok=document.getElementById('peOk');if(ok&&!document.getElementById('peOkC')&&/إضافة/.test((document.querySelector('#modalBox h3')||{}).textContent||'')){
+const c=document.createElement('button');c.className='btn contb';c.id='peOkC';c.textContent='💾 حفظ ومتابعة';ok.after(c);
+c.onclick=()=>{const m0=MUTS,t=$('#peT').value,au=[...document.querySelectorAll('.peA:checked')].map(x=>x.value);ok.click();setTimeout(()=>{if(MUTS>m0){plEvDlg();try{$('#peT').value=t;document.querySelectorAll('.peA').forEach(x=>x.checked=au.includes(x.value))}catch(e){}toast('✓ حُفظ — أضف الحدث التالي')}},150)}}
+}catch(e){}}
+let contT=0;new MutationObserver(()=>{clearTimeout(contT);contT=setTimeout(contInject,40)}).observe(document.body,{childList:true,subtree:true});
