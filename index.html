@@ -296,6 +296,14 @@ mark{background:#ffe38a;color:#000;border-radius:3px;padding:0 1px}
 details.card>summary{list-style:none}
 details.card>summary::-webkit-details-marker{display:none}
 @media print{.pgt{min-width:0}}
+.pgtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin:0 0 16px}
+.pgtile{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 10px 14px;border:1px solid var(--line);border-radius:18px;cursor:pointer;color:var(--text);text-align:center;background:linear-gradient(180deg,var(--accent-2) 0%,var(--surface) 78%);box-shadow:0 2px 8px rgba(0,0,0,.08);transition:.15s}
+.pgtile:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.16)}
+.pgtile .ic{font-size:38px;line-height:1.1;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))}
+.pgtile b{font-size:15px;font-weight:800}
+.pgtile small{font-size:12px;color:var(--muted)}
+.pgtile.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent),0 8px 20px rgba(0,0,0,.18)}
+.pgtile .bdg{position:absolute;top:8px;inset-inline-start:8px;background:var(--bad);color:#fff;border-radius:99px;font-size:11px;font-weight:700;min-width:22px;line-height:22px;padding:0 6px}
 
 </style>
 <script>
@@ -3940,16 +3948,12 @@ return `<div class="pagehead"><div><h1>الخطة والبرامج</h1><p class=
 <div class="card" style="margin-bottom:14px"><div style="display:flex;gap:10px 22px;flex-wrap:wrap;align-items:center;justify-content:space-between">
 <div><div style="font-size:18px;font-weight:800">${esc(H.g)} <span style="color:var(--accent)">· ${esc(H.h)}</span></div><div class="sub" style="margin:2px 0 0">${esc(H.src)}</div></div>
 <div class="chips">${occ.map(r=>`<span class="pill ${r.st.hol?'warn':'info'}">${esc(r.st.name)} · ${esc(r.from)}</span>`).join('')}${ed?'':'<span class="pill">للاطلاع فقط</span>'}</div></div></div>
-<div class="tabs">${[['dash','📊 لوحة المتابعة'],['st','📋 المحطات'],['in','🗓 التواريخ المرجعية'],['hij','🌙 التقويم الهجري'],...(ed?[['add','➕ إضافة محطة']]:[])].map(([k,n])=>`<button class="${TB===k?'on':''}" data-act="pgTab" data-id="${k}">${n}</button>`).join('')}</div>
+<div class="pgtiles">${[['dash','📊','لوحة المتابعة','الإنجاز والتقييم',S.overdue?S.overdue:''],['st','📋','المحطات','المواعيد والتقارير ('+R.length+')',prep.length?prep.length:''],['in','🗓','التواريخ المرجعية','العطل والاختبارات',''],...(ed?[['add','➕','إضافة محطة','محطة مستجدة','']]:[])].map(([k,ic,n,sb,bg])=>`<button class="pgtile ${TB===k?'on':''}" data-act="pgTab" data-id="${k}">${bg?`<span class="bdg">${bg}</span>`:''}<span class="ic">${ic}</span><b>${n}</b><small>${sb}</small></button>`).join('')}</div>
 ${TB==='dash'?`<div class="grid g4" style="margin-bottom:14px">${kp.map(([l,v])=>`<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('')}</div>
 <div class="grid g2" style="margin-bottom:14px"><div class="card"><h3>حالة تنفيذ المحطات</h3><div class="hb">${S.byS.slice(1).concat([S.byS[0]]).map(([l,v],i,a)=>hb(l,v,S.n,i===a.length-1)).join('')}</div></div>
 <div class="card"><h3>توزيع تقييمات جودة التنفيذ</h3><div class="hb">${S.byQ.map(([l,v])=>hb(l,v,S.evald||1)).join('')}</div></div></div>
 <p class="sub" style="margin:-4px 0 14px">نسبة الإنجاز = المحطات المنفذة ÷ مجموع محطات الموسم (دون الأعياد والمناسبات). مرور الموعد لا يعني أن المحطة نُفّذت.</p>
 `:TB==='in'?`<div class="card"><h3>🗓 التواريخ المرجعية للرزنامة الوزارية <small>— العطل والاختبارات؛ تُحسب منها كل المحطات تلقائيًا ${adm?'':'(يعدّلها المدير)'}</small></h3><div class="form" style="margin-top:12px">${inp}</div></div>
-`:TB==='hij'?`<div class="card"><h3>🌙 التقويم الهجري — وزارة الشؤون الدينية والأوقاف <small>— غرّة كل شهر؛ منها يُحسب التاريخ الهجري وتواريخ الأعياد ${adm?'':'(يعدّله المدير)'}</small></h3>
-<p class="sub" style="margin:10px 0">القيم الأولية تقديرية (أم القرى). عند إعلان الوزارة لغرّة شهر عدّل تاريخه وعلّم «أعلنته الوزارة»، فتتحدث الأعياد وكل المحطات المرتبطة بها آليًا.</p>
-<div class="tbl"><table><thead><tr><th>الشهر الهجري</th><th>غرّته (ميلادي)</th><th>عدد أيامه</th><th>المصدر</th></tr></thead><tbody>${HT.map(hrow).join('')}</tbody></table></div>
-${adm?'<div class="toolbar" style="margin:10px 0 0"><button class="btn" data-act="pgHAdd">+ إضافة الشهر التالي</button></div>':''}</div>
 `:TB==='add'&&ed?`<div class="card"><h3>➕ إضافة محطة مستجدة</h3><div class="form" style="margin-top:12px">
 <label>اسم المحطة<input class="in" id="pgN" placeholder="مثال: لقاء تربوي مع الأولياء"></label>
 <label>الفترة أو التصنيف<select class="in" id="pgC">${[...cats.filter(c=>c!=='محطات مستجدة'),'محطات مستجدة'].map(c=>`<option ${c==='محطات مستجدة'?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
