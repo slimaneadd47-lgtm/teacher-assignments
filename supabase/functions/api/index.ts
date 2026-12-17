@@ -30,7 +30,7 @@ const uuid = () => crypto.randomUUID();
 const rand = (n: number) => (uuid() + uuid()).replace(/-/g, "").slice(0, n).toUpperCase();
 const fail = (m: string) => { throw new Error(m); };
 const iso = (v: string | null) => (v ? new Date(v).toISOString() : "");
-const pubUser = (r: any) => ({ username: r.username, name: r.name, role: r.role, active: r.active, created: iso(r.created_at), last: iso(r.last_login) });
+const pubUser = (r: any) => ({ username: r.username, name: r.name, role: r.role, active: r.active, created: iso(r.created_at), last: iso(r.last_login), mustChange: !!r.must_change });
 async function must<T>(p: PromiseLike<{ data: T; error: any }>): Promise<T> {
   const { data, error } = await p;
   if (error) throw new Error(error.message);
@@ -40,26 +40,22 @@ async function must<T>(p: PromiseLike<{ data: T; error: any }>): Promise<T> {
 // ---------- المصادقة ----------
 async function auth_(token: string, roles?: string[]) {
   if (!token) fail("AUTH_REQUIRED");
-  const { data: s } = await sb.from("app_sessions").select("*").eq("token", token).maybeSingle();
-  if (!s || new Date(s.expires_at).getTime() < Date.now()) {
-    if (s) await sb.from("app_sessions").delete().eq("token", token);
-    fail("AUTH_REQUIRED");
-  }
+  const { data } = await sb.rpc("app_auth", { p_token: token });
+  const s = Array.isArray(data) ? data[0] : data;
+  const drop = async () => { await sb.from("app_sessions").delete().eq("token", token); fail("AUTH_REQUIRED"); };
+  if (!s || new Date(s.expires_at).getTime() < Date.now()) return await drop();
   let name = s.name, role = s.role;
   if (s.visit_id) {
-    const { data: v } = await sb.from("app_visits").select("expires_at").eq("id", s.visit_id).maybeSingle();
-    if (!v || new Date(v.expires_at).getTime() < Date.now()) {
-      await sb.from("app_sessions").delete().eq("token", token);
-      fail("AUTH_REQUIRED");
-    }
+    if (!s.visit_exp || new Date(s.visit_exp).getTime() < Date.now()) return await drop();
   } else {
-    const { data: u } = await sb.from("app_users").select("name,role,active").eq("username", s.username).maybeSingle();
-    if (!u || !u.active) { await sb.from("app_sessions").delete().eq("token", token); fail("AUTH_REQUIRED"); }
-    name = u.name; role = u.role;
+    if (!s.user_active) return await drop();
+    name = s.user_name; role = s.user_role;
   }
-  await sb.from("app_sessions").update({ name, role, expires_at: new Date(Date.now() + SESSION_MS).toISOString() }).eq("token", token);
+  // تجديد منزلق: لا نكتب إلا إذا مضى أكثر من 10 دقائق
+  if (new Date(s.expires_at).getTime() - Date.now() < SESSION_MS - 600000)
+    await sb.from("app_sessions").update({ name, role, expires_at: new Date(Date.now() + SESSION_MS).toISOString() }).eq("token", token);
   if (roles && !roles.includes(role)) fail("ليست لديك صلاحية لهذا الإجراء");
-  return { u: s.username as string, name: name as string, role: role as string };
+  return { u: s.username as string, name: name as string, role: role as string, visit: !!s.visit_id };
 }
 
 async function failsCheck(key: string, limit: number) {
@@ -81,22 +77,28 @@ async function newSession(row: { username: string; name: string; role: string; v
 
 const api: Record<string, (...a: any[]) => Promise<any>> = {
   async api_login(username: string, password: string) {
+    const ip = (this as any).ip || "?";
     const uname = String(username || "").trim().toLowerCase();
-    const key = "U_" + uname;
+    const key = "U_" + uname.slice(0, 40) + "|" + ip, ipKey = "IP_" + ip;
     const cur = await failsCheck(key, MAX_FAILS);
+    const ipCur = await failsCheck(ipKey, 20);
     const { data: u } = await sb.from("app_users").select("*").eq("username", uname).maybeSingle();
     let ok = false, match = false;
     if (u) { match = (await hash_(u.salt, String(password || ""))) === u.hash; ok = match && u.active; }
     else await hash_("x", String(password || ""));
     if (u && match && !u.active) fail("هذا الحساب معطّل. راجع المدير.");
-    if (!ok) { await failsAdd(key, cur); fail("اسم المستخدم أو كلمة السر غير صحيحة"); }
+    if (!ok) { await failsAdd(key, cur); await failsAdd(ipKey, ipCur); fail("اسم المستخدم أو كلمة السر غير صحيحة"); }
     await sb.from("app_login_fails").delete().eq("key", key);
     const token = await newSession({ username: u.username, name: u.name, role: u.role });
     await sb.from("app_users").update({ last_login: new Date().toISOString() }).eq("username", u.username);
     return { token, user: pubUser(u) };
   },
   async api_logout(token: string) { await sb.from("app_sessions").delete().eq("token", token); return { ok: true }; },
-  async api_session(token: string) { const s = await auth_(token); return { username: s.u, name: s.name, role: s.role }; },
+  async api_session(token: string) {
+    const s = await auth_(token);
+    const { data: u } = s.visit ? { data: null } : await sb.from("app_users").select("must_change").eq("username", s.u).maybeSingle();
+    return { username: s.u, name: s.name, role: s.role, mustChange: !!(u && u.must_change) };
+  },
 
   async api_listUsers(token: string) {
     await auth_(token, ["admin"]);
@@ -117,12 +119,12 @@ const api: Record<string, (...a: any[]) => Promise<any>> = {
       if (ex.username === me.u && (u.role !== "admin" || !active)) fail("لا يمكنك إنزال دورك أو تعطيل حسابك");
       if (ex.role === "admin" && ex.active && (u.role !== "admin" || !active)) await ensureOtherAdmin(username);
       const patch: any = { name, role: u.role, active };
-      if (pw) { patch.salt = uuid(); patch.hash = await hash_(patch.salt, pw); }
+      if (pw) { patch.salt = uuid(); patch.hash = await hash_(patch.salt, pw); if (ex.username !== me.u) patch.must_change = true; }
       await must(sb.from("app_users").update(patch).eq("username", username));
     } else {
       if (!pw) fail("كلمة السر مطلوبة للمستخدم الجديد");
       const salt = uuid();
-      await must(sb.from("app_users").insert({ username, name, role: u.role, salt, hash: await hash_(salt, pw), active }));
+      await must(sb.from("app_users").insert({ username, name, role: u.role, salt, hash: await hash_(salt, pw), active, must_change: true }));
     }
     return { ok: true };
   },
@@ -143,7 +145,8 @@ const api: Record<string, (...a: any[]) => Promise<any>> = {
     const { data: u } = await sb.from("app_users").select("*").eq("username", s.u).maybeSingle();
     if (!u || (await hash_(u.salt, String(oldPw || ""))) !== u.hash) fail("كلمة السر الحالية غير صحيحة");
     const salt = uuid();
-    await must(sb.from("app_users").update({ salt, hash: await hash_(salt, String(newPw)) }).eq("username", s.u));
+    if (String(newPw) === String(oldPw)) fail("اختر كلمة سر مختلفة عن الحالية");
+    await must(sb.from("app_users").update({ salt, hash: await hash_(salt, String(newPw)), must_change: false }).eq("username", s.u));
     return { ok: true };
   },
 
@@ -175,7 +178,7 @@ const api: Record<string, (...a: any[]) => Promise<any>> = {
     return { ok: true };
   },
   async api_visitLogin(code: string) {
-    const key = "VISIT", cur = await failsCheck(key, 15);
+    const key = "VISIT|" + ((this as any).ip || "?"), cur = await failsCheck(key, 15);
     const m = String(code || "").trim().toUpperCase().match(/^([A-Z0-9]{6})-([A-Z0-9]{10})$/);
     const { data: o } = m ? await sb.from("app_visits").select("*").eq("id", m[1]).maybeSingle() : { data: null };
     if (!o || new Date(o.expires_at).getTime() < Date.now() || (await hash_("visit" + m![1], m![2])) !== o.hash) {
@@ -221,9 +224,13 @@ const api: Record<string, (...a: any[]) => Promise<any>> = {
     return { v: s.version, by: s.last_by || "", at: s.last_at ? new Date(s.last_at).getTime() : 0 };
   },
   async api_getData(token: string) {
-    await auth_(token);
+    const me = await auth_(token);
     const s = await getState();
-    return JSON.stringify(s.data ? { empty: false, version: s.version, data: s.data } : { empty: true, version: s.version });
+    let data = s.data;
+    if (data && me.role === "viewer") {
+      data = { ...data, teachers: (data.teachers || []).map((t: any) => ({ ...t, phone: "", email: "", regNo: "" })) };
+    }
+    return JSON.stringify(data ? { empty: false, version: s.version, data } : { empty: true, version: s.version });
   },
   async api_saveData(token: string, payload: string, baseVersion: number, force: boolean) {
     const me = await auth_(token, ["admin", "editor", "exams"]);
@@ -233,7 +240,7 @@ const api: Record<string, (...a: any[]) => Promise<any>> = {
     if (me.role === "exams") {
       if (!st.data) fail("ليست لديك صلاحية: لم تُهيَّأ البيانات بعد");
       const sd = st.data;
-      d = { meta: sd.meta, teachers: sd.teachers, levels: sd.levels, attachments: sd.attachments, exams: d.exams, qx: d.qx, plan: sd.plan, env: d.env, extra: sd.extra, log: d.log };
+      d = { meta: sd.meta, teachers: sd.teachers, levels: sd.levels, attachments: sd.attachments, exams: d.exams, qx: d.qx, plan: sd.plan, prog: sd.prog, env: d.env, extra: sd.extra, log: d.log };
     } else if (me.role !== "admin") {
       d.meta = (st.data && st.data.meta) || {};
     }
@@ -246,6 +253,7 @@ const api: Record<string, (...a: any[]) => Promise<any>> = {
     const { data: upd, error } = await q.select("version");
     if (error) throw new Error(error.message);
     if (!upd || !upd.length) return { ok: false, conflict: true, version: (await getState()).version };
+    await snapshot({ ...st, data: d, version: next }, me.name, false);
     return { ok: true, version: next };
   },
 
@@ -257,16 +265,52 @@ const api: Record<string, (...a: any[]) => Promise<any>> = {
     const path = uuid() + ext;
     const { error } = await sb.storage.from("attachments").upload(path, bin, { contentType: meta.mime || "application/octet-stream" });
     if (error) throw new Error(error.message);
-    const url = sb.storage.from("attachments").getPublicUrl(path).data.publicUrl;
-    return { id: path, url, size: bin.length };
+    return { id: path, url: "sbfile:" + path, size: bin.length };
+  },
+  async api_fileUrl(token: string, id: string) {
+    const me = await auth_(token);
+    if (me.visit) fail("ليست لديك صلاحية لهذا الإجراء");
+    const path = String(id || "").replace(/^sbfile:/, "");
+    if (!/^[0-9a-f-]{36}(\.[A-Za-z0-9]{1,8})?$/.test(path)) fail("ملف غير صالح");
+    const { data, error } = await sb.storage.from("attachments").createSignedUrl(path, 60);
+    if (error) throw new Error(error.message);
+    return { url: data.signedUrl };
+  },
+  async api_ping() { await getState(); return { ok: true }; },
+  async api_backupList(token: string) {
+    await auth_(token, ["admin"]);
+    const rows = await must(sb.from("app_backups").select("id,created_at,version,by_user").order("created_at", { ascending: false }));
+    return rows.map((r: any) => ({ id: r.id, at: new Date(r.created_at).getTime(), version: r.version, by: r.by_user }));
+  },
+  async api_backupRestore(token: string, id: number) {
+    const me = await auth_(token, ["admin"]);
+    const { data: b } = await sb.from("app_backups").select("data").eq("id", Number(id)).maybeSingle();
+    if (!b) fail("النسخة غير موجودة");
+    const st = await getState();
+    await snapshot(st, me.name, true);   // نسخة من الحالة الحالية قبل الاستعادة
+    await must(sb.from("app_state").update({ data: b!.data, version: st.version + 1, last_by: me.name, last_at: new Date().toISOString() }).eq("id", 1));
+    return { ok: true, version: st.version + 1 };
   },
   async api_deleteFile(token: string, id: string) {
     await auth_(token, ["admin", "editor"]);
-    try { await sb.storage.from("attachments").remove([String(id)]); } catch (_) { /* قد يكون محذوفاً */ }
+    try { await sb.storage.from("attachments").remove([String(id).replace(/^sbfile:/, "")]); } catch (_) { /* قد يكون محذوفاً */ }
     return { ok: true };
   },
 };
 
+/** نسخة احتياطية: كل 12 ساعة على الأكثر (أو فوراً إن طُلب)، وتُحفظ آخر 30 */
+async function snapshot(st: any, by: string, force: boolean) {
+  try {
+    if (!st.data) return;
+    if (!force) {
+      const { data: last } = await sb.from("app_backups").select("created_at").order("created_at", { ascending: false }).limit(1);
+      if (last && last[0] && Date.now() - new Date(last[0].created_at).getTime() < 12 * 3600 * 1000) return;
+    }
+    await sb.from("app_backups").insert({ version: st.version, by_user: by, data: st.data });
+    const { data: old } = await sb.from("app_backups").select("id").order("created_at", { ascending: false }).range(30, 200);
+    if (old && old.length) await sb.from("app_backups").delete().in("id", old.map((o: any) => o.id));
+  } catch (_) { /* لا نُفشل الحفظ بسبب النسخة */ }
+}
 async function getState() {
   return await must(sb.from("app_state").select("*").eq("id", 1).single()) as any;
 }
@@ -282,7 +326,8 @@ Deno.serve(async (req: Request) => {
     const r = JSON.parse(await req.text());
     const f = api[r.fn];
     if (!f || !Object.prototype.hasOwnProperty.call(api, r.fn)) fail("إجراء غير معروف");
-    return out(await f(...(r.args || [])));
+    const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || req.headers.get("cf-connecting-ip") || "?";
+    return out(await f.apply({ ip }, r.args || []));
   } catch (err) {
     return out({ error: String((err as Error).message || err) });
   }
