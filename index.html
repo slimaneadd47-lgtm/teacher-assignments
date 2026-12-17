@@ -1502,7 +1502,7 @@ const ADMIN_ACT=new Set(['visitNew','visitDel','arcSave','arcDel','saveSettings'
 const SAFE_CHG=new Set(['tf','sq','exScope','envF','envTick','xf','lsf','qxBr','qxRowSel','qxRowAll','qlQ','qlF','qlSel','qxSel','lsSel','plLv','plTSec','plAud']);
 function can(l){const r=ME.role;if(l==='view')return true;if(l==='exam')return r==='admin'||r==='editor'||r==='exams';if(l==='edit')return r==='admin'||r==='editor';if(l==='admin')return r==='admin';if(l==='prog')return r==='admin'||r==='quran'||r==='activities';return false}
 function actLevel(n){if(SAFE_ACT.has(n))return 'view';if(ADMIN_ACT.has(n)||n==='pgReset'||n==='pgHAdd')return 'admin';if(/^pg/.test(n))return 'prog';if(/^(ex|env|qx|ql)/.test(n))return 'exam';return 'edit'}
-function chgLevel(n){if(SAFE_CHG.has(n))return 'view';if(n==='pgIn'||n==='pgHT'||n==='pgHij')return 'admin';if(/^pg/.test(n))return 'prog';if(n==='stF'||n==='xtF')return 'admin';if(/^(ex|env|qx|secBranch|lvBranch)/.test(n))return 'exam';return 'edit'}
+function chgLevel(n){if(SAFE_CHG.has(n))return 'view';if(n==='pgIn'||n==='pgHT'||n==='pgHij'||n==='outP'||n==='outR')return 'admin';if(/^pg/.test(n))return 'prog';if(n==='stF'||n==='xtF')return 'admin';if(/^(ex|env|qx|secBranch|lvBranch)/.test(n))return 'exam';return 'edit'}
 function permit(l){if(can(l))return true;toast('ليست لديك صلاحية لهذا الإجراء ('+ROLE_AR[ME.role]+')','warn');return false}
 function applyPerms(root){
 root=root||document;
@@ -2026,7 +2026,7 @@ const THEMES={blue:{n:'أزرق مؤسسي',h:'1F4E8C',l:'EAF1FB',t:'FFFFFF'},gr
 const DOCDEF={size:'auto',fmt:'xlsx',logo:true,head:true,theme:'blue',orient:'auto',zebra:true,foot:true,sign:true,ask:true,lines:3};
 function docPrefs(){let p={};try{p=JSON.parse(localStorage.getItem('dir_doc')||'{}')}catch(e){}return {...DOCDEF,...p}}
 function docSave(p){try{localStorage.setItem('dir_doc',JSON.stringify(p))}catch(e){}}
-const viewerBlocked=()=>{if(DB.meta.viewerExport===false&&ME&&ME.role==='viewer'){toast('التصدير والطباعة غير مسموحين لهذا الحساب','bad');return true}return false};
+const viewerBlocked=()=>false;
 const xe=s=>String(s==null?'':s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const colL=n=>{let s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
 const hx=v=>String(v||'000000').replace('#','').toUpperCase();
@@ -3655,7 +3655,7 @@ const arcLocal=()=>{try{return JSON.parse(lsGet('dir_arch')||'[]')}catch(e){retu
 async function arcList(){if(Store.mode==='local')return arcLocal().map(({data,...r})=>({...r,size:data.length}));return Store.api('api_archiveList')}
 const vSettings30=vSettings;
 vSettings=function(){const h=vSettings30();setTimeout(loadArc,30);setTimeout(loadBk,40);
-return h+bkCard()+`<div class="card" style="margin-top:14px"><h3>📚 أرشيف السنوات الدراسية</h3><p class="sub">احفظ صورة كاملة للسنة الحالية (الأساتذة والأقسام والإسنادات والامتحانات والخطة) ثم افتح أي سنة سابقة للاطلاع فقط. السجل لا يُؤرشف.</p>
+return h+bkCard()+outCard()+`<div class="card" style="margin-top:14px"><h3>📚 أرشيف السنوات الدراسية</h3><p class="sub">احفظ صورة كاملة للسنة الحالية (الأساتذة والأقسام والإسنادات والامتحانات والخطة) ثم افتح أي سنة سابقة للاطلاع فقط. السجل لا يُؤرشف.</p>
 <div class="toolbar"><input class="in" id="arcLbl" value="${esc(DB.meta.year||'')}" placeholder="عنوان الأرشيف" style="min-width:200px"><button class="btn pri" data-act="arcSave">📥 أرشفة السنة الحالية</button></div><div id="arcList"><div class="empty">جارٍ التحميل…</div></div></div>`};
 async function loadArc(){const el=document.getElementById('arcList');if(!el)return;try{const L=await arcList();
 el.innerHTML=L.length?`<div class="tbl"><table><thead><tr><th>العنوان</th><th>تاريخ الأرشفة</th><th>بواسطة</th><th>الحجم</th><th></th></tr></thead><tbody>${L.map(a=>`<tr><td><b>${esc(a.label)}</b></td><td>${fdT(a.at)}</td><td>${esc(a.by||'')}</td><td>${Math.round(a.size/1024)} ك.ب</td><td><button class="btn sm" data-act="arcView" data-id="${a.id}">👁 عرض</button>${can('admin')?` <button class="btn sm bad" data-act="arcDel" data-id="${a.id}">حذف</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا أرشيف بعد.</div>'}catch(e){el.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
@@ -4354,6 +4354,25 @@ const r0=render;
 render=function(){r0();try{const v=document.getElementById('view');if(!v||UI.route==='home')return;if(v.querySelector('.backbar'))return;
 v.insertAdjacentHTML('afterbegin','<div class="backbar"><a class="btn" href="#/home">🏠 العودة إلى الصفحة الرئيسية</a></div>')}catch(e){}};
 })();
+
+/* ===== صلاحيات المخرجات (تصدير/طباعة) ===== */
+const OUT_ROLES=['editor','exams','quran','activities','viewer'],OUT_KINDS=[['xlsx','Excel'],['csv','CSV'],['print','طباعة / PDF']];
+const OUT_ROUTES=[['tt','البرنامج الأسبوعي'],['plan','الخطة السنوية والبرامج'],['assign','الإسنادات'],['teachers','الأساتذة'],['lists','القوائم'],['extra','الحصص والحصيلة'],['sections','الأقسام'],['exams','برامج الامتحانات'],['qx','امتحان القرآن'],['env','الأظرفة'],['stats','الإحصائيات'],['reports','التقارير']];
+function outAllowed(kind){try{if(!ME||ME.role==='admin')return true;const m=DB.meta||{};
+if(m.viewerExport===false&&ME.role==='viewer'&&!(m.outPerm&&m.outPerm.viewer))return false;
+const r=(m.outPerm||{})[ME.role];if(r&&r[kind]===false)return false;
+const rt=(m.outRoutes||{})[UI.route];if(rt&&rt[ME.role]===false)return false;return true}catch(e){return true}}
+function outDeny(){toast('التصدير أو الطباعة غير مسموح لحسابك في هذه الصفحة — راجع المدير','bad')}
+(function(){const d0=download;download=function(n,c,m){const x=/\.(xlsx|xls)$/i.test(n)?'xlsx':/\.csv$/i.test(n)?'csv':'';if(x&&!outAllowed(x))return outDeny();return d0.apply(this,arguments)};
+const p0=window.print.bind(window);window.print=function(){if(!outAllowed('print'))return outDeny();return p0()}})();
+function outCard(){if(!can('admin'))return '';const m=DB.meta,P=m.outPerm||{},R=m.outRoutes||{};
+const ck=(r,k)=>!(P[r]&&P[r][k]===false);
+return `<div class="card" style="margin-top:14px"><h3>📤 صلاحيات المخرجات (التصدير والطباعة)</h3><p class="sub">حدّد ما يحقّ لكل دور إخراجه. المدير يملك كل الصلاحيات دائماً. (يُطبَّق داخل المنصة؛ لا يمنع من يملك حق الاطّلاع على البيانات من نسخها يدوياً.)</p>
+<div class="tbl"><table><thead><tr><th>الدور</th>${OUT_KINDS.map(([k,n])=>`<th>${n}</th>`).join('')}</tr></thead><tbody>${OUT_ROLES.map(r=>`<tr><td><b>${ROLE_AR[r]}</b></td>${OUT_KINDS.map(([k])=>`<td><input type="checkbox" data-chg="outP" data-r="${r}" data-k="${k}" ${ck(r,k)?'checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+<h4 style="margin:14px 0 6px">المخرجات المتاحة حسب الصفحة</h4><p class="sub" style="margin:0 0 6px">أزل العلامة لمنع دور معيّن من أي تصدير أو طباعة في تلك الصفحة.</p>
+<div class="tbl"><table><thead><tr><th>الصفحة</th>${OUT_ROLES.map(r=>`<th>${ROLE_AR[r]}</th>`).join('')}</tr></thead><tbody>${OUT_ROUTES.map(([k,n])=>`<tr><td>${n}</td>${OUT_ROLES.map(r=>`<td><input type="checkbox" data-chg="outR" data-p="${k}" data-r="${r}" ${!(R[k]&&R[k][r]===false)?'checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`}
+Object.assign(CHG,{outP(e){mutate('صلاحيات المخرجات',e.dataset.r+' · '+e.dataset.k,()=>{const m=DB.meta;m.outPerm=m.outPerm||{};m.outPerm[e.dataset.r]=m.outPerm[e.dataset.r]||{};m.outPerm[e.dataset.r][e.dataset.k]=!!e.checked})},
+outR(e){mutate('صلاحيات المخرجات',e.dataset.p+' · '+e.dataset.r,()=>{const m=DB.meta;m.outRoutes=m.outRoutes||{};m.outRoutes[e.dataset.p]=m.outRoutes[e.dataset.p]||{};m.outRoutes[e.dataset.p][e.dataset.r]=!!e.checked})}});
 
 </script>
 </body>
