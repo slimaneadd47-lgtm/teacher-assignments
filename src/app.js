@@ -3254,7 +3254,7 @@ const touch30=Store.touch.bind(Store);Store.touch=function(){if(ARC.on)return;re
 const poll30=Store.poll.bind(Store);
 const seenT=()=>+lsGet('dir_seen','0'),others=()=>(DB.log||[]).filter(x=>x.u&&x.u!==ME.name);
 const unseen=()=>others().filter(x=>new Date(x.t).getTime()>seenT()).length;
-function bellHTML(){const n=unseen();return `🔔${n?`<span class="badge" style="margin-inline-start:4px">${n>99?'99+':n}</span>`:''}`}
+function bellHTML(){let n=unseen();try{n+=ntfItems().length}catch(e){}return `🔔${n?`<span class="badge" style="margin-inline-start:4px">${n>99?'99+':n}</span>`:''}`}
 Store.poll=async function(){if(ARC.on||this.mode==='local'||this.dirty||this.saving||document.hidden)return;
 const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.closest('#view,#drawer,#modal'))return;
 try{let v,by='',info=null;try{info=await this.api('api_versionInfo');v=info.v;by=info.by||''}catch(e){v=await this.api('api_getVersion')}
@@ -3280,7 +3280,7 @@ if(!s)throw new Error('الأرشيف غير موجود');const d=normalizeDB(JS
 async arcDel(e){if(!await confirmDlg('حذف هذا الأرشيف نهائياً؟','حذف'))return;try{if(Store.mode==='local')lsSet('dir_arch',JSON.stringify(arcLocal().filter(x=>x.id!==e.dataset.id)));else await Store.api('api_archiveDelete',e.dataset.id);toast('حُذف');loadArc()}catch(x){toast(x.message,'bad')}},
 arcBack(){if(!ARC.on)return;DB=ARC.live;ARC.on=false;ARC.live=null;UNDO=[];compute();render();updateBadges();toast('عدتَ إلى السنة الحالية')},
 bellOpen(){const L=others().slice(0,25);lsP('dir_seen',Date.now());
-modal(`<h3>🔔 آخر تعديلات الآخرين</h3>${L.length?L.map(x=>`<div class="att"><span style="flex:1"><b>${esc(x.u)}</b> — ${esc(x.action)}${x.detail?' <small class="sub">'+esc(String(x.detail).slice(0,90))+'</small>':''}</span><small class="sub">${fdT(new Date(x.t).getTime())}</small></div>`).join(''):'<div class="empty">لا تعديلات من مستخدمين آخرين بعد.</div>'}<div class="toolbar" style="margin-top:10px"><button class="btn" onclick="closeModal()">إغلاق</button></div>`);const b=document.getElementById('bell');if(b)b.innerHTML=bellHTML()}});
+modal(`<h3>🔔 الإشعارات</h3>${ntfHTML()}<h3 style="margin-top:16px">آخر تعديلات الآخرين</h3>${L.length?L.map(x=>`<div class="att"><span style="flex:1"><b>${esc(x.u)}</b> — ${esc(x.action)}${x.detail?' <small class="sub">'+esc(String(x.detail).slice(0,90))+'</small>':''}</span><small class="sub">${fdT(new Date(x.t).getTime())}</small></div>`).join(''):'<div class="empty">لا تعديلات من مستخدمين آخرين بعد.</div>'}<div class="toolbar" style="margin-top:10px"><button class="btn" onclick="closeModal()">إغلاق</button></div>`);const b=document.getElementById('bell');if(b)b.innerHTML=bellHTML()}});
 const CAL_MONTHS=['جانفي','فيفري','مارس','أفريل','ماي','جوان','جويلية','أوت','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const calAdd=(s,n)=>{const d=pdate(s);d.setDate(d.getDate()+n);return ymd(d)};
 const fdA=s=>{if(!s)return '—';const d=pdate(s);return DAYS[d.getDay()]+' '+pad2(d.getDate())+' '+CAL_MONTHS[d.getMonth()]+' '+d.getFullYear()};
@@ -3676,6 +3676,33 @@ pgHT(e){const x=PG().hij[+e.dataset.i];if(!x)return;const f=e.dataset.f;mutate('
 pgHij(e){mutate('ضبط الهجري','',()=>{PG().hijri=+e.value||0})},
 pgFilter(e){const f=e.dataset.f;UI.pg[f]=f==='prep'?e.checked:e.value;render()}});
 ['pgPrint','pgCsv','pgYear','pgCsvReports','pgReport','pgPrep','pgTab'].forEach(k=>SAFE_ACT.add(k));SAFE_CHG.add('pgFilter');SAFE_ACT.add('closeModal');
+
+/* ===== إشعارات التذكير (محطات تحتاج تحضيرًا، مواعيد اليوم وغدًا) ===== */
+const NTF_KEY='dir_ntf',NTF_DONE='dir_ntf_done';
+const ntfSupported=()=>typeof Notification!=='undefined';
+const ntfOn=()=>ntfSupported()&&Notification.permission==='granted'&&lsGet(NTF_KEY)==='1';
+function ntfItems(){let R=[];try{R=pgRows()}catch(e){return []}const o=[];
+R.forEach(r=>{if(!r.from)return;const s=r.st,tag=s.id+'|'+r.from;
+if(r.prep)o.push({k:'p|'+tag,t:'تحضير: '+s.name,b:'بعد '+r.days+' يوم ('+r.from+')'+(s.place?' — '+s.place:''),w:0});
+if(!s.ev&&r.days===0)o.push({k:'d0|'+tag,t:'اليوم: '+s.name,b:(s.time||'')+(s.place?' — '+s.place:''),w:1});
+else if(!s.ev&&r.days===1)o.push({k:'d1|'+tag,t:'غدًا: '+s.name,b:(s.time||'')+(s.place?' — '+s.place:''),w:2});
+if(s.ev&&r.days>=0&&r.days<=1)o.push({k:'e|'+tag,t:(r.days?'غدًا: ':'اليوم: ')+s.name,b:s.hol?'عطلة رسمية':'مناسبة',w:3})});
+return o.sort((a,b)=>a.w-b.w)}
+function ntfCheck(){if(!ntfOn()||ARC.on)return;let D={};try{D=JSON.parse(lsGet(NTF_DONE)||'{}')}catch(e){}const day=pgToday(),n=ntfItems();
+if(D.day!==day)D={day,ids:[]};let sent=0;
+n.forEach(x=>{if(D.ids.includes(x.k)||sent>=5)return;D.ids.push(x.k);sent++;try{new Notification(x.t,{body:x.b,tag:x.k,lang:'ar',dir:'rtl'})}catch(e){}});
+lsSet(NTF_DONE,JSON.stringify(D))}
+function ntfHTML(){const n=ntfItems(),sup=ntfSupported(),perm=sup?Notification.permission:'denied',on=ntfOn();
+return `<div class="ins" style="margin-bottom:8px">${n.length?n.map(x=>`<div class="${x.w===0?'warn':''}"><span><b>${esc(x.t)}</b> <small class="sub">${esc(x.b)}</small></span></div>`).join(''):'<div class="good">لا تذكيرات لليوم أو الغد.</div>'}</div>
+<div class="toolbar" style="margin:0">${!sup?'<span class="sub">متصفحك لا يدعم إشعارات النظام.</span>':on?'<span class="pill good">إشعارات المتصفح مفعّلة</span><button class="btn sm" data-act="ntfOff">إيقاف</button><button class="btn sm" data-act="ntfTest">تجربة</button>':perm==='denied'?'<span class="sub">الإشعارات محجوبة من إعدادات المتصفح لهذا الموقع؛ اسمح بها من رمز القفل بجانب العنوان ثم أعد المحاولة.</span>':'<button class="btn pri" data-act="ntfOn">🔔 تفعيل إشعارات المتصفح</button>'}</div>
+<p class="sub" style="margin:8px 0 0">تصل الإشعارات والتطبيق مفتوح (أو مثبّت على الشاشة الرئيسية)؛ وتُرسل مرة واحدة لكل تذكير في اليوم.</p>`}
+Object.assign(EXT.act,{
+async ntfOn(){if(!ntfSupported())return toast('المتصفح لا يدعم الإشعارات','warn');let p=Notification.permission;if(p==='default'){try{p=await Notification.requestPermission()}catch(e){p='denied'}}
+if(p==='granted'){lsSet(NTF_KEY,'1');lsSet(NTF_DONE,'{}');toast('✓ فُعّلت الإشعارات');try{new Notification('منصة الإسنادات',{body:'ستصلك تذكيرات المحطات والمواعيد هنا.',lang:'ar',dir:'rtl'})}catch(e){}ntfCheck()}else toast('لم تُمنح صلاحية الإشعارات','warn');EXT.act.bellOpen()},
+ntfOff(){lsSet(NTF_KEY,'0');toast('أُوقفت الإشعارات');EXT.act.bellOpen()},
+ntfTest(){try{new Notification('تجربة الإشعارات',{body:'تعمل الإشعارات على هذا الجهاز.',lang:'ar',dir:'rtl'})}catch(e){toast('تعذّر الإرسال','bad')}}});
+['ntfOn','ntfOff','ntfTest'].forEach(k=>SAFE_ACT.add(k));
+setTimeout(ntfCheck,4000);setInterval(ntfCheck,30*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)ntfCheck()});
 function vPlan(){return pgView()}
 
 const VIEWS={tt:vTT,lists:vLists,extra:vExtra,users:vUsers,exams:vExams,qx:vQx,plan:vPlan,env:vEnv,dashboard:vDashboard,assign:vAssign,teachers:vTeachers,sections:vSections,search:vSearch,stats:vStats,checks:vChecks,reports:vReports,log:vLog,settings:vSettings};
