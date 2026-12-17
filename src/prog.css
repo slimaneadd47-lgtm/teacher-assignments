@@ -41,3 +41,4 @@ details.card>summary::-webkit-details-marker{display:none}
 .htile .bdg{position:absolute;top:10px;inset-inline-start:10px;background:var(--bad);color:#fff;border-radius:99px;font-size:11px;font-weight:700;min-width:22px;line-height:22px;padding:0 6px}
 @media (max-width:900px){.hgrid{grid-template-columns:repeat(2,1fr);gap:10px}.htile{min-height:130px}.tbrand small{display:none}#topHome{display:none!important}}
 :root[data-theme="dark"]{--bg:#0b1424;--surface:#14233a;--surface-2:#1a2c47;--line:#24395a;--line-2:#2f4a73;--accent:#5b9bf0;--accent-2:#1d3a66;--info-bg:#1d3a66}
+#topHome{text-decoration:none;color:var(--text)}

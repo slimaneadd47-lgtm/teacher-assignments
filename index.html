@@ -324,6 +324,7 @@ details.card>summary::-webkit-details-marker{display:none}
 .htile .bdg{position:absolute;top:10px;inset-inline-start:10px;background:var(--bad);color:#fff;border-radius:99px;font-size:11px;font-weight:700;min-width:22px;line-height:22px;padding:0 6px}
 @media (max-width:900px){.hgrid{grid-template-columns:repeat(2,1fr);gap:10px}.htile{min-height:130px}.tbrand small{display:none}#topHome{display:none!important}}
 :root[data-theme="dark"]{--bg:#0b1424;--surface:#14233a;--surface-2:#1a2c47;--line:#24395a;--line-2:#2f4a73;--accent:#5b9bf0;--accent-2:#1d3a66;--info-bg:#1d3a66}
+#topHome{text-decoration:none;color:var(--text)}
 
 </style>
 <script>
@@ -3622,8 +3623,8 @@ const ARC={on:false,live:null,label:''};
 const arcLocal=()=>{try{return JSON.parse(lsGet('dir_arch')||'[]')}catch(e){return[]}};
 async function arcList(){if(Store.mode==='local')return arcLocal().map(({data,...r})=>({...r,size:data.length}));return Store.api('api_archiveList')}
 const vSettings30=vSettings;
-vSettings=function(){const h=vSettings30();setTimeout(loadArc,30);
-return h+`<div class="card" style="margin-top:14px"><h3>📚 أرشيف السنوات الدراسية</h3><p class="sub">احفظ صورة كاملة للسنة الحالية (الأساتذة والأقسام والإسنادات والامتحانات والخطة) ثم افتح أي سنة سابقة للاطلاع فقط. السجل لا يُؤرشف.</p>
+vSettings=function(){const h=vSettings30();setTimeout(loadArc,30);setTimeout(loadBk,40);
+return h+bkCard()+`<div class="card" style="margin-top:14px"><h3>📚 أرشيف السنوات الدراسية</h3><p class="sub">احفظ صورة كاملة للسنة الحالية (الأساتذة والأقسام والإسنادات والامتحانات والخطة) ثم افتح أي سنة سابقة للاطلاع فقط. السجل لا يُؤرشف.</p>
 <div class="toolbar"><input class="in" id="arcLbl" value="${esc(DB.meta.year||'')}" placeholder="عنوان الأرشيف" style="min-width:200px"><button class="btn pri" data-act="arcSave">📥 أرشفة السنة الحالية</button></div><div id="arcList"><div class="empty">جارٍ التحميل…</div></div></div>`};
 async function loadArc(){const el=document.getElementById('arcList');if(!el)return;try{const L=await arcList();
 el.innerHTML=L.length?`<div class="tbl"><table><thead><tr><th>العنوان</th><th>تاريخ الأرشفة</th><th>بواسطة</th><th>الحجم</th><th></th></tr></thead><tbody>${L.map(a=>`<tr><td><b>${esc(a.label)}</b></td><td>${fdT(a.at)}</td><td>${esc(a.by||'')}</td><td>${Math.round(a.size/1024)} ك.ب</td><td><button class="btn sm" data-act="arcView" data-id="${a.id}">👁 عرض</button>${can('admin')?` <button class="btn sm bad" data-act="arcDel" data-id="${a.id}">حذف</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا أرشيف بعد.</div>'}catch(e){el.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
@@ -3968,12 +3969,12 @@ return `<div class="pagehead"><div><h1>الخطة والبرامج</h1><p class=
 <div class="card" style="margin-bottom:14px"><div style="display:flex;gap:10px 22px;flex-wrap:wrap;align-items:center;justify-content:space-between">
 <div><div style="font-size:18px;font-weight:800">${esc(H.g)} <span style="color:var(--accent)">· ${esc(H.h)}</span></div><div class="sub" style="margin:2px 0 0">${esc(H.src)}</div></div>
 <div class="chips">${occ.map(r=>`<span class="pill ${r.st.hol?'warn':'info'}">${esc(r.st.name)} · ${esc(r.from)}</span>`).join('')}${ed?'':'<span class="pill">للاطلاع فقط</span>'}</div></div></div>
-<div class="pgtiles">${[['dash','📊','لوحة المتابعة','الإنجاز والتقييم',S.overdue?S.overdue:''],['st','📋','المحطات','المواعيد والتقارير ('+R.length+')',prep.length?prep.length:''],['in','🗓','التواريخ المرجعية','العطل والاختبارات',''],...(ed?[['add','➕','إضافة محطة','محطة مستجدة','']]:[])].map(([k,ic,n,sb,bg])=>`<button class="pgtile ${TB===k?'on':''}" data-act="pgTab" data-id="${k}">${bg?`<span class="bdg">${bg}</span>`:''}<span class="ic">${ic}</span><b>${n}</b><small>${sb}</small></button>`).join('')}</div>
+<div class="pgtiles">${[['dash','📊','لوحة المتابعة','الإنجاز والتقييم',S.overdue?S.overdue:''],['st','📋','المحطات','المواعيد والتقارير ('+R.length+')',prep.length?prep.length:''],['an','🧭','القراءة التحليلية','تحليل الخطة والبرامج',''],['in','🗓','التواريخ المرجعية','العطل والاختبارات',''],...(ed?[['add','➕','إضافة محطة','محطة مستجدة','']]:[])].map(([k,ic,n,sb,bg])=>`<button class="pgtile ${TB===k?'on':''}" data-act="pgTab" data-id="${k}">${bg?`<span class="bdg">${bg}</span>`:''}<span class="ic">${ic}</span><b>${n}</b><small>${sb}</small></button>`).join('')}</div>
 ${TB==='dash'?`<div class="grid g4" style="margin-bottom:14px">${kp.map(([l,v])=>`<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('')}</div>
 <div class="grid g2" style="margin-bottom:14px"><div class="card"><h3>حالة تنفيذ المحطات</h3><div class="hb">${S.byS.slice(1).concat([S.byS[0]]).map(([l,v],i,a)=>hb(l,v,S.n,i===a.length-1)).join('')}</div></div>
 <div class="card"><h3>توزيع تقييمات جودة التنفيذ</h3><div class="hb">${S.byQ.map(([l,v])=>hb(l,v,S.evald||1)).join('')}</div></div></div>
 <p class="sub" style="margin:-4px 0 14px">نسبة الإنجاز = المحطات المنفذة ÷ مجموع محطات الموسم (دون الأعياد والمناسبات). مرور الموعد لا يعني أن المحطة نُفّذت.</p>
-`:TB==='in'?`<div class="card"><h3>🗓 التواريخ المرجعية للرزنامة الوزارية <small>— العطل والاختبارات؛ تُحسب منها كل المحطات تلقائيًا ${adm?'':'(يعدّلها المدير)'}</small></h3><div class="form" style="margin-top:12px">${inp}</div></div>
+`:TB==='an'?pgAnalysis(R):TB==='in'?`<div class="card"><h3>🗓 التواريخ المرجعية للرزنامة الوزارية <small>— العطل والاختبارات؛ تُحسب منها كل المحطات تلقائيًا ${adm?'':'(يعدّلها المدير)'}</small></h3><div class="form" style="margin-top:12px">${inp}</div></div>
 `:TB==='add'&&ed?`<div class="card"><h3>➕ إضافة محطة مستجدة</h3><div class="form" style="margin-top:12px">
 <label>اسم المحطة<input class="in" id="pgN" placeholder="مثال: لقاء تربوي مع الأولياء"></label>
 <label>الفترة أو التصنيف<select class="in" id="pgC">${[...cats.filter(c=>c!=='محطات مستجدة'),'محطات مستجدة'].map(c=>`<option ${c==='محطات مستجدة'?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
@@ -4053,7 +4054,7 @@ pgF(e){const s=pgFind(e.dataset.id);if(!s)return;const f=e.dataset.f;mutate('ت�
 pgHT(e){const x=PG().hij[+e.dataset.i];if(!x)return;const f=e.dataset.f;mutate('جدول الأشهر الهجرية',PG_HM[x.m-1]+' '+x.y,()=>{if(f==='src')x.src=e.checked?'min':'est';else x.s=e.value})},
 pgHij(e){mutate('ضبط الهجري','',()=>{PG().hijri=+e.value||0})},
 pgFilter(e){const f=e.dataset.f;UI.pg[f]=f==='prep'?e.checked:e.value;render()}});
-['pgPrint','pgCsv','pgYear','pgCsvReports','pgReport','pgPrep','pgTab'].forEach(k=>SAFE_ACT.add(k));SAFE_CHG.add('pgFilter');SAFE_ACT.add('closeModal');
+['pgPrint','pgCsv','pgYear','pgCsvReports','pgReport','pgPrep','pgTab'].forEach(k=>SAFE_ACT.add(k));SAFE_CHG.add('pgFilter');SAFE_ACT.add('closeModal');ADMIN_ACT.add('bkNow');ADMIN_ACT.add('bkRestore');
 
 /* ===== إشعارات التذكير (محطات تحتاج تحضيرًا، مواعيد اليوم وغدًا) ===== */
 const NTF_KEY='dir_ntf',NTF_DONE='dir_ntf_done';
@@ -4081,9 +4082,64 @@ ntfOff(){lsSet(NTF_KEY,'0');toast('أُوقفت الإشعارات');EXT.act.bel
 ntfTest(){try{new Notification('تجربة الإشعارات',{body:'تعمل الإشعارات على هذا الجهاز.',lang:'ar',dir:'rtl'})}catch(e){toast('تعذّر الإرسال','bad')}}});
 ['ntfOn','ntfOff','ntfTest'].forEach(k=>SAFE_ACT.add(k));
 setTimeout(ntfCheck,4000);setInterval(ntfCheck,30*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)ntfCheck()});
+
+/* ===== قراءة تحليلية للخطة والبرامج ===== */
+function pgAnalysis(R){const P=PG(),I=P.inputs,ctx=pgCtx(),off=pgOff(ctx),A=ctx.A,T=pgToday(),R2=R.filter(r=>!r.ev),dated=R2.filter(r=>r.from);
+const sd=(f,t)=>{if(!f||!t||t<f)return 0;let n=0;for(let d=f,i=0;d<=t&&i<400;d=calAdd(d,1),i++)if(pdate(d).getDay()!==5&&!off[d])n++;return n};
+const end=I.official||I.restT||'',t1=sd(I.start,I.winF?calAdd(I.winF,-1):''),t2=sd(I.janR,I.sprF?calAdd(I.sprF,-1):''),t3=sd(I.aprR,end),tot=t1+t2+t3;
+const exd=['e1','e2','e3'].map(k=>A[k]&&A[k].f?sd(A[k].f,A[k].t||A[k].f):0),exAll=exd.reduce((a,b)=>a+b,0);
+const wk=I.start&&end?Math.max(1,Math.round((pdate(end)-pdate(I.start))/6048e5)):0;
+const mon={};dated.forEach(r=>{const k=r.from.slice(0,7);mon[k]=(mon[k]||0)+1});const mk=Object.keys(mon).sort(),mmax=Math.max(1,...Object.values(mon));
+const wks={};dated.forEach(r=>{const d=pdate(r.from);d.setDate(d.getDate()-d.getDay());const k=ymd(d);(wks[k]=wks[k]||[]).push(r.st.name)});
+const wl=Object.entries(wks).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0])).slice(0,5);
+const cats=[...new Set(R2.map(r=>r.st.cat))].map(c=>{const L=R2.filter(r=>r.st.cat===c),d=L.filter(r=>r.st.status==='done').length,pa=L.filter(r=>r.st.status==='partial').length,ov=L.filter(r=>r.overdue).length;return {c,n:L.length,d,pa,ov,p:L.length?Math.round(d/L.length*100):0}});
+const inEx=dated.filter(r=>!['exam','eval'].includes(r.st.type)&&r.st.cat!=='الرزنامة الوزارية'&&['e1','e2','e3'].some(k=>A[k]&&A[k].f&&r.from>=A[k].f&&r.from<=(A[k].t||A[k].f)));
+const cfl=R.filter(r=>r.cf),ov=R2.filter(r=>r.overdue),prep=R2.filter(r=>r.prep),tmp=R2.filter(r=>!r.from);
+const hol=[['aut','عطلة الخريف'],['win','العطلة الشتوية'],['spr','عطلة الربيع']].map(([k,n])=>A[k]&&A[k].f&&A[k].f>=T?{n,f:A[k].f,d:Math.round((pdate(A[k].f)-pdate(T))/864e5)}:null).filter(Boolean).sort((a,b)=>a.d-b.d)[0];
+const nxt=dated.filter(r=>r.from>=T).sort((a,b)=>a.from.localeCompare(b.from))[0];
+const done=R2.filter(r=>r.st.status==='done').length,pct=R2.length?Math.round(done/R2.length*100):0;
+const empty=mk.length?[]:[];const insights=[];
+if(cfl.length)insights.push(['bad',`${cfl.length} محطة تصادف الجمعة أو عطلة أو عيداً: ${cfl.slice(0,4).map(r=>r.st.name+' ('+r.cf.replace('يصادف: ','')+')').join('، ')}${cfl.length>4?' …':''}. غيّر موعدها بالخانة الاستثنائية أو فعّل الإزاحة التلقائية.`]);
+if(inEx.length)insights.push(['warn',`${inEx.length} محطة غير امتحانية تقع داخل فترات الاختبارات الوزارية (مثل: ${inEx.slice(0,3).map(r=>r.st.name).join('، ')}) — يُستحسن نقلها حتى لا تزاحم الاختبارات.`]);
+if(wl[0]&&wl[0][1].length>=5)insights.push(['warn',`أكثر الأسابيع ازدحاماً هو أسبوع ${fdA(wl[0][0])} بـ${wl[0][1].length} محطات؛ فكّر في توزيع بعضها.`]);
+if(ov.length)insights.push(['bad',`${ov.length} محطة مضى موعدها دون تقرير إنجاز؛ وُثّق إنجازها أو أجّلها لتصحّ نسبة الإنجاز.`]);
+if(prep.length)insights.push(['warn',`${prep.length} محطة تحتاج تحضيراً الآن: ${prep.slice(0,3).map(r=>r.st.name).join('، ')}.`]);
+if(tmp.length)insights.push(['info',`${tmp.length} محطة بلا تاريخ تلقائي؛ أدخل لها موعداً أو ربطها بقاعدة.`]);
+if(tot&&exAll/tot>.2)insights.push(['info',`الاختبارات تستهلك نحو ${Math.round(exAll/tot*100)}٪ من الأيام الدراسية؛ تبقى للدروس الفعلية ${tot-exAll} يوماً.`]);
+if(!insights.length)insights.push(['good','لا ملاحظات حرجة: المواعيد منسجمة مع الرزنامة الوزارية.']);
+const nar=`يمتد الموسم ${esc(I.start||'—')} إلى ${esc(end||'—')} (نحو ${wk} أسبوعاً) بحوالي <b>${tot}</b> يوماً دراسياً بعد استبعاد الجمعات والعطل والأعياد: الفصل الأول ${t1} يوماً، والثاني ${t2}، والثالث ${t3}. تضم الخطة <b>${R2.length}</b> محطة، أُنجز منها ${done} (${pct}٪)${hol?`. أقرب عطلة: ${esc(hol.n)} بعد ${hol.d} يوماً`:''}${nxt?`، وأقرب محطة قادمة «${esc(nxt.st.name)}» في ${esc(nxt.from)}`:''}.`;
+const kp=[['أيام دراسية تقريبية',tot],['الفصل الأول (يوم)',t1],['الفصل الثاني (يوم)',t2],['الفصل الثالث (يوم)',t3],['أيام الاختبارات',exAll],['محطات/شهر (متوسط)',mk.length?(dated.length/mk.length).toFixed(1):'—']];
+return `<div class="card" style="margin-bottom:14px"><h3>📖 القراءة العامة</h3><p style="margin:0;line-height:1.9">${nar}</p></div>
+<div class="grid g4" style="margin-bottom:14px">${kp.map(([l,v])=>`<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('')}</div>
+<div class="card" style="margin-bottom:14px"><h3>🔎 ملاحظات وتوصيات</h3><div class="ins">${insights.map(([c,t])=>`<div class="${c}">${t}</div>`).join('')}</div></div>
+<div class="grid g2" style="margin-bottom:14px"><div class="card"><h3>توزيع المحطات على الأشهر</h3><div class="hb">${mk.map(k=>`<div class="r"><span class="lb">${CAL_MONTHS[+k.slice(5)-1]} ${k.slice(0,4)}</span><span class="tr"><i style="width:${Math.round(mon[k]/mmax*100)}%"></i></span><span class="vl">${mon[k]}</span></div>`).join('')||'<div class="empty">لا مواعيد</div>'}</div></div>
+<div class="card"><h3>أكثر الأسابيع ازدحاماً</h3><div class="tbl"><table><thead><tr><th>الأسبوع (يبدأ)</th><th>محطات</th><th>أبرزها</th></tr></thead><tbody>${wl.map(([k,L])=>`<tr><td class="num">${esc(k)}</td><td class="num">${L.length}</td><td>${esc(L.slice(0,3).join('، '))}${L.length>3?' …':''}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">—</td></tr>'}</tbody></table></div></div></div>
+<div class="card"><h3>الإنجاز حسب الفترة</h3><div class="tbl"><table><thead><tr><th>الفترة</th><th>المحطات</th><th>نُفّذت</th><th>جزئياً</th><th>متأخرة بلا تقرير</th><th>الإنجاز</th></tr></thead><tbody>${cats.map(c=>`<tr><td>${esc(c.c)}</td><td class="num">${c.n}</td><td class="num">${c.d}</td><td class="num">${c.pa}</td><td class="num">${c.ov}</td><td style="min-width:120px"><div class="bar"><i style="width:${c.p}%"></i></div> <small class="sub">${c.p}٪</small></td></tr>`).join('')}</tbody></table></div></div>`}
 function vPlan(){return pgView()}
 
 const VIEWS={home:vHome,tt:vTT,lists:vLists,extra:vExtra,users:vUsers,exams:vExams,qx:vQx,plan:vPlan,env:vEnv,dashboard:vDashboard,assign:vAssign,teachers:vTeachers,sections:vSections,search:vSearch,stats:vStats,checks:vChecks,reports:vReports,log:vLog,settings:vSettings};
+
+/* ===== النسخ الاحتياطية على الخادم: حفظ واسترجاع ===== */
+function bkCard(){if(!can('admin'))return '';
+return `<div class="card" style="margin-top:14px"><h3>🛟 النسخ الاحتياطية والاسترجاع</h3><p class="sub">تُحفظ نسخة تلقائياً مع التعديلات كل 12 ساعة على الأكثر (آخر 30 نسخة). احفظ نسخة يدوية قبل أي تعديل كبير، وعند الاسترجاع تُحفظ نسخة من الوضع الحالي أولاً فلا يضيع شيء.</p>
+${Store.mode==='local'?'<div class="empty">النسخ على الخادم غير متاحة في الوضع المحلي؛ استعمل «تصدير نسخة احتياطية» أعلاه.</div>':`<div class="toolbar"><button class="btn pri" data-act="bkNow">💾 حفظ نسخة الآن</button></div><div id="bkList"><div class="empty">جارٍ التحميل…</div></div>`}</div>`}
+async function loadBk(){const el=document.getElementById('bkList');if(!el)return;try{const L=await Store.api('api_backupList');
+el.innerHTML=L.length?`<div class="tbl" style="max-height:320px"><table><thead><tr><th>التاريخ</th><th>رقم الإصدار</th><th>بواسطة</th><th></th></tr></thead><tbody>${L.map(b=>`<tr><td>${esc(fdT(b.at))}</td><td class="num">${b.version}</td><td>${esc(b.by||'')}</td><td><button class="btn sm" data-act="bkRestore" data-id="${b.id}">↩ استرجاع</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا نسخ بعد؛ اضغط «حفظ نسخة الآن».</div>'}catch(e){el.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
+Object.assign(EXT.act,{
+async bkNow(){try{await Store.flush();await Store.api('api_backupNow');toast('✓ حُفظت نسخة احتياطية');loadBk()}catch(e){toast('تعذّر الحفظ: '+e.message,'bad')}},
+async bkRestore(e){if(!await confirmDlg('استرجاع هذه النسخة؟ ستُستبدل بياناتك الحالية بها (وتُحفظ نسخة من الحالية قبل ذلك).','استرجاع'))return;
+try{await Store.flush();await Store.api('api_backupRestore',+e.dataset.id);toast('✓ تم الاسترجاع — جارٍ إعادة التحميل');setTimeout(()=>location.reload(),900)}catch(x){toast('تعذّر الاسترجاع: '+x.message,'bad')}}});
+/* ===== أيقونة التطبيق من شعار المؤسسة ===== */
+function applyIcon(){try{const L=DB.meta.logo||'',nm=(DB.meta.school||'م').trim(),key=L||('L:'+nm);if(applyIcon.last===key)return;applyIcon.last=key;
+const mk=(src,n)=>{const c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d');
+if(src){const sz=Math.min(src.width,src.height);x.fillStyle='#fff';x.fillRect(0,0,n,n);x.drawImage(src,(src.width-sz)/2,(src.height-sz)/2,sz,sz,0,0,n,n)}
+else{x.fillStyle='#1f62b5';x.fillRect(0,0,n,n);x.fillStyle='#fff';x.font='bold '+Math.round(n*.58)+'px Tajawal,Tahoma,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(nm.charAt(0),n/2,n/2+n*.04)}
+return c.toDataURL('image/png')};
+const set=(rel,href,extra)=>{let l=document.head.querySelector('link[rel="'+rel+'"]'+(extra?'[sizes="'+extra+'"]':''));if(!l){l=document.createElement('link');l.rel=rel;if(extra)l.sizes=extra;document.head.appendChild(l)}l.href=href;if(rel==='icon')l.type='image/png'};
+const go=src=>{const a=mk(src,64),b=mk(src,192),c=mk(src,512);set('icon',a);set('apple-touch-icon',b);
+try{const base=location.href.split('#')[0],mf={name:DB.meta.school||'منصة الإسنادات',short_name:(DB.meta.school||'الإسنادات').slice(0,14),start_url:base,scope:base,display:'standalone',dir:'rtl',lang:'ar',background_color:'#0b1424',theme_color:'#1d5fb4',icons:[{src:b,sizes:'192x192',type:'image/png'},{src:c,sizes:'512x512',type:'image/png'}]};
+set('manifest',URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'})))}catch(e){}};
+if(L){const im=new Image();im.onload=()=>go(im);im.onerror=()=>go(null);im.src=L}else go(null)}catch(e){}}
 
 /* ===== الصفحة الرئيسية: بطاقات مجمّعة بدل الشريط الجانبي ===== */
 const HOME_SUB={dashboard:'ملخص الوضع والتنبيهات',assign:'إسناد المواد للأقسام',teachers:'ملفات الأساتذة وأنصبتهم',lists:'قوائم جاهزة للطباعة',extra:'الحصص الإضافية والحصيلة',sections:'الأقسام ومسؤولوها',exams:'جداول الامتحانات والمراقبة',qx:'برنامج امتحان القرآن',plan:'محطات الموسم والرزنامة',tt:'الجدول الأسبوعي',env:'أظرفة الامتحانات',search:'بحث متعدد المعايير',stats:'قراءات وإحصائيات',checks:'فحص الجودة والتعارضات',reports:'وثائق جاهزة وتصدير',log:'سجل التعديلات',users:'الحسابات والأدوار',settings:'المؤسسة والنسخ الاحتياطي'};
@@ -4095,7 +4151,7 @@ render=function(){render40();try{const top=document.querySelector('.top');if(!to
 let b=document.getElementById('topBrand');if(!b){b=document.createElement('a');b.id='topBrand';b.href='#/home';b.className='tbrand';top.insertBefore(b,top.firstChild)}
 b.innerHTML=`<span class="tlogo">${DB.meta.logo?`<img src="${DB.meta.logo}" alt="">`:esc((DB.meta.school||'م').trim().charAt(0))}</span><span><b>${esc(DB.meta.school||'المنصة')}</b><small>${esc(DB.meta.year||'')}</small></span>`;
 let h=document.getElementById('topHome');if(!h){h=document.createElement('a');h.id='topHome';h.href='#/home';h.className='btn';h.textContent='🏠 الرئيسية';top.insertBefore(h,b.nextSibling)}
-h.style.display=UI.route==='home'?'none':''}catch(e){}};
+h.style.display=UI.route==='home'?'none':'';applyIcon()}catch(e){}};
 const BUILD='2026-12-14 · ي';
 const NAV_CORE=['dashboard','assign','teachers','lists','exams','qx','plan','tt','search'];
 function navSimple(){try{return localStorage.getItem('dir_full')!=='1'}catch(e){return true}}
@@ -4196,7 +4252,7 @@ const a=e.target.closest('[data-act]');if(a&&ACT[a.dataset.act]){e.preventDefaul
 document.addEventListener('change',e=>{const c=e.target.closest('[data-chg]');if(c&&CHG[c.dataset.chg]){if(!can(chgLevel(c.dataset.chg))){toast('ليست لديك صلاحية للتعديل','warn');render();return}CHG[c.dataset.chg](c)}
 if((e.target.id==='restoreF'||e.target.id==='s_logo')&&!can('admin'))return;
 if(e.target.id==='restoreF'){const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=async()=>{try{const o=JSON.parse(rd.result);if(!o.teachers||!o.levels)throw 0;if(await confirmDlg('استرجاع هذه النسخة؟ ستُستبدل البيانات الحالية.','استرجاع')){snap();DB=normalizeDB(o);logEv('استرجاع','من ملف '+f.name);compute();Store.touch();render()}}catch(x){toast('ملف غير صالح','bad')}};rd.readAsText(f)}
-if(e.target.id==='s_logo'){const f=e.target.files[0];if(!f)return;const im=new Image();const rd=new FileReader();rd.onload=()=>{im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');const s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,96,96);mutate('تعديل الشعار','',()=>{DB.meta.logo=c.toDataURL('image/png')})};im.src=rd.result};rd.readAsDataURL(f)}});
+if(e.target.id==='s_logo'){const f=e.target.files[0];if(!f)return;const im=new Image();const rd=new FileReader();rd.onload=()=>{im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');const s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,96,96);mutate('تعديل الشعار','',()=>{DB.meta.logo=c.toDataURL('image/png')})};im.src=rd.result};rd.readAsDataURL(f)}});
 document.addEventListener('input',e=>{
 if(e.target.id==='tfq'){UI.tf.q=e.target.value;$('#tfTable').innerHTML=teacherTable(teacherRows())}
 if(e.target.id==='sqq'){UI.sq.q=e.target.value;$('#sRes').innerHTML=searchResults()}
@@ -4230,7 +4286,7 @@ if(d){DB=normalizeDB(d)}else{DB=makeSeed();logEv('تهيئة','استيراد ا
 if(Store.mode==='local'){DB=makeSeed()}
 else{$('#view').innerHTML='<div class="card" style="margin:12px"><b style="color:var(--bad)">تعذّر تحميل البيانات</b><p>'+esc(err.message)+'</p><button class="btn pri" onclick="location.reload()">إعادة المحاولة</button></div>';return}}
 Store.base=Store.dirty?null:JSON.stringify(DB);
-compute();if(!location.hash)location.hash='#/home';render();if(ME.mustChange)setTimeout(()=>{toast('غيّر كلمة السر المؤقتة الآن','warn');accountModal()},500);
+compute();if(!location.hash)location.hash='#/home';render();
 setSync('ok',{gas:'متصل بـ Google Sheets',remote:'متصل بـ Google Sheets',local:'وضع محلي'}[Store.mode]);
 if(Store.dirty&&(can('edit')||can('exam')||can('prog')))Store.flush(true);
 }catch(err){const v=document.getElementById('view');v.innerHTML='<div class="card" style="margin:12px;color:var(--bad)"><b>تعذّر تشغيل المنصة</b><pre dir="ltr" style="white-space:pre-wrap">'+String(err&&err.stack||err).replace(/</g,'&lt;')+'</pre></div>'}}

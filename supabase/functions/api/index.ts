@@ -290,6 +290,12 @@ const api: Record<string, (...a: any[]) => Promise<any>> = {
     const rows = await must(sb.from("app_backups").select("id,created_at,version,by_user").order("created_at", { ascending: false }));
     return rows.map((r: any) => ({ id: r.id, at: new Date(r.created_at).getTime(), version: r.version, by: r.by_user }));
   },
+  async api_backupNow(token: string) {
+    const me = await auth_(token, ["admin"]);
+    const st = await getState();
+    await snapshot(st, me.name, true);
+    return { ok: true, version: st.version };
+  },
   async api_backupRestore(token: string, id: number) {
     const me = await auth_(token, ["admin"]);
     const { data: b } = await sb.from("app_backups").select("data").eq("id", Number(id)).maybeSingle();
