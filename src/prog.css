@@ -42,3 +42,21 @@ details.card>summary::-webkit-details-marker{display:none}
 @media (max-width:900px){.hgrid{grid-template-columns:repeat(2,1fr);gap:10px}.htile{min-height:130px}.tbrand small{display:none}#topHome{display:none!important}}
 :root[data-theme="dark"]{--bg:#0b1424;--surface:#14233a;--surface-2:#1a2c47;--line:#24395a;--line-2:#2f4a73;--accent:#5b9bf0;--accent-2:#1d3a66;--info-bg:#1d3a66}
 #topHome{text-decoration:none;color:var(--text)}
+/* ===== أيقونات ثلاثية الأبعاد سابحة مع إضاءة خلفية ===== */
+.htile,.pgtile{--h:210;perspective:600px}
+.htile:nth-child(6n+1),.pgtile:nth-child(6n+1){--h:210}.htile:nth-child(6n+2),.pgtile:nth-child(6n+2){--h:150}.htile:nth-child(6n+3),.pgtile:nth-child(6n+3){--h:35}
+.htile:nth-child(6n+4),.pgtile:nth-child(6n+4){--h:280}.htile:nth-child(6n+5),.pgtile:nth-child(6n+5){--h:340}.htile:nth-child(6n),.pgtile:nth-child(6n){--h:180}
+.htile .ic,.pgtile .ic{position:relative;isolation:isolate;display:inline-grid;place-items:center;width:78px;height:70px;margin-bottom:8px;font-size:44px;line-height:1;transform-style:preserve-3d;
+ animation:icFloat 3.8s ease-in-out infinite;
+ filter:drop-shadow(0 1px 0 rgba(255,255,255,.55)) drop-shadow(0 3px 0 rgba(0,0,0,.18)) drop-shadow(0 10px 9px rgba(0,0,0,.45));transition:transform .25s}
+.htile .ic::before,.pgtile .ic::before{content:"";position:absolute;inset:-4px;border-radius:50%;z-index:-1;
+ background:radial-gradient(circle at 50% 45%,hsl(var(--h) 95% 62% / .65) 0%,hsl(var(--h) 90% 55% / .28) 45%,transparent 72%);filter:blur(9px);animation:icGlow 3.8s ease-in-out infinite}
+.htile .ic::after,.pgtile .ic::after{content:"";position:absolute;left:50%;bottom:-12px;width:46px;height:9px;margin-left:-23px;border-radius:50%;z-index:-1;
+ background:radial-gradient(ellipse,rgba(0,0,0,.5),transparent 70%);animation:icShadow 3.8s ease-in-out infinite}
+.htile:nth-child(2n) .ic,.pgtile:nth-child(2n) .ic,.htile:nth-child(2n) .ic::before,.htile:nth-child(2n) .ic::after{animation-delay:-1.4s}
+.htile:nth-child(3n) .ic,.pgtile:nth-child(3n) .ic,.htile:nth-child(3n) .ic::before,.htile:nth-child(3n) .ic::after{animation-delay:-2.6s}
+.htile:hover .ic,.pgtile:hover .ic{transform:rotateY(14deg) rotateX(-6deg) scale(1.12)}
+@keyframes icFloat{0%,100%{translate:0 0}50%{translate:0 -9px}}
+@keyframes icGlow{0%,100%{opacity:.75;scale:1}50%{opacity:1;scale:1.12}}
+@keyframes icShadow{0%,100%{opacity:.9;scale:1}50%{opacity:.45;scale:.72}}
+@media (prefers-reduced-motion:reduce){.htile .ic,.pgtile .ic,.htile .ic::before,.pgtile .ic::before,.htile .ic::after,.pgtile .ic::after{animation:none!important}}
