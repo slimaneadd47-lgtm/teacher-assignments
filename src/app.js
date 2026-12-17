@@ -3567,7 +3567,7 @@ const off=pgOff(ctx);const e=to||from;
 if(off[from])return 'يصادف: '+off[from];if(to&&off[e])return 'ينتهي في: '+off[e];
 if(!to&&pdate(from).getDay()===5)return 'يصادف يوم الجمعة';return ''}
 function pgView(){const P=PG(),ed=can('prog'),adm=can('admin'),R=pgRows(),R2=R.filter(r=>!r.ev),S=pgStats(R2),H=pgHijri(),F=UI.pg,L=pgFiltered(R),T=pgToday(),dis=ed?'':'disabled',disA=adm?'':'disabled';
-const run=R2.filter(r=>r.run),nxt=R2.filter(r=>r.from>T).sort((a,b)=>a.from.localeCompare(b.from))[0],prep=R2.filter(r=>r.prep),cfl=R.filter(r=>r.cf);
+const TB=F.tab||'dash',run=R2.filter(r=>r.run),nxt=R2.filter(r=>r.from>T).sort((a,b)=>a.from.localeCompare(b.from))[0],prep=R2.filter(r=>r.prep),cfl=R.filter(r=>r.cf);
 const occ=R.filter(r=>r.st.cat==='الأعياد والمناسبات'&&r.from>=T).sort((a,b)=>a.from.localeCompare(b.from)).slice(0,4);
 const kp=[['مجموع المحطات',S.n],['محطات مؤقّتة',S.temp],['نُفّذت بالكامل',S.done],['نُفّذت جزئيًا',S.partial],['نسبة الإنجاز الكامل',S.pct+'%'],['مضى موعدها دون تقرير',S.overdue],['محطات مقيّمة',S.evald],['تحتاج تحضيرًا الآن',S.prep],['ممتاز وجيد جدًا من المقيَّمة',S.top]];
 const hb=(l,v,max,o)=>`<div class="r"><span class="lb">${esc(l)}</span><span class="tr"><i class="${o?'o':''}" style="width:${max?Math.round(v/max*100):0}%"></i></span><span class="vl">${v}</span></div>`;
@@ -3590,16 +3590,17 @@ return `<div class="pagehead"><div><h1>الخطة والبرامج</h1><p class=
 <div class="card" style="margin-bottom:14px"><div style="display:flex;gap:10px 22px;flex-wrap:wrap;align-items:center;justify-content:space-between">
 <div><div style="font-size:18px;font-weight:800">${esc(H.g)} <span style="color:var(--accent)">· ${esc(H.h)}</span></div><div class="sub" style="margin:2px 0 0">${esc(H.src)}</div></div>
 <div class="chips">${occ.map(r=>`<span class="pill ${r.st.hol?'warn':'info'}">${esc(r.st.name)} · ${esc(r.from)}</span>`).join('')}${ed?'':'<span class="pill">للاطلاع فقط</span>'}</div></div></div>
-<div class="grid g4" style="margin-bottom:14px">${kp.map(([l,v])=>`<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('')}</div>
+<div class="tabs">${[['dash','📊 لوحة المتابعة'],['st','📋 المحطات'],['in','🗓 التواريخ المرجعية'],['hij','🌙 التقويم الهجري'],...(ed?[['add','➕ إضافة محطة']]:[])].map(([k,n])=>`<button class="${TB===k?'on':''}" data-act="pgTab" data-id="${k}">${n}</button>`).join('')}</div>
+${TB==='dash'?`<div class="grid g4" style="margin-bottom:14px">${kp.map(([l,v])=>`<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('')}</div>
 <div class="grid g2" style="margin-bottom:14px"><div class="card"><h3>حالة تنفيذ المحطات</h3><div class="hb">${S.byS.slice(1).concat([S.byS[0]]).map(([l,v],i,a)=>hb(l,v,S.n,i===a.length-1)).join('')}</div></div>
 <div class="card"><h3>توزيع تقييمات جودة التنفيذ</h3><div class="hb">${S.byQ.map(([l,v])=>hb(l,v,S.evald||1)).join('')}</div></div></div>
 <p class="sub" style="margin:-4px 0 14px">نسبة الإنجاز = المحطات المنفذة ÷ مجموع محطات الموسم (دون الأعياد والمناسبات). مرور الموعد لا يعني أن المحطة نُفّذت.</p>
-<details class="card" style="margin-bottom:14px"><summary style="cursor:pointer"><b>🗓 التواريخ المرجعية للرزنامة الوزارية</b> <span class="sub">— العطل والاختبارات؛ تُحسب منها كل المحطات تلقائيًا ${adm?'':'(يعدّلها المدير)'}</span></summary><div class="form" style="margin-top:12px">${inp}</div></details>
-<details class="card" style="margin-bottom:14px"><summary style="cursor:pointer"><b>🌙 التقويم الهجري — وزارة الشؤون الدينية والأوقاف</b> <span class="sub">— غرّة كل شهر؛ منها يُحسب التاريخ الهجري وتواريخ الأعياد ${adm?'':'(يعدّله المدير)'}</span></summary>
+`:TB==='in'?`<div class="card"><h3>🗓 التواريخ المرجعية للرزنامة الوزارية <small>— العطل والاختبارات؛ تُحسب منها كل المحطات تلقائيًا ${adm?'':'(يعدّلها المدير)'}</small></h3><div class="form" style="margin-top:12px">${inp}</div></div>
+`:TB==='hij'?`<div class="card"><h3>🌙 التقويم الهجري — وزارة الشؤون الدينية والأوقاف <small>— غرّة كل شهر؛ منها يُحسب التاريخ الهجري وتواريخ الأعياد ${adm?'':'(يعدّله المدير)'}</small></h3>
 <p class="sub" style="margin:10px 0">القيم الأولية تقديرية (أم القرى). عند إعلان الوزارة لغرّة شهر عدّل تاريخه وعلّم «أعلنته الوزارة»، فتتحدث الأعياد وكل المحطات المرتبطة بها آليًا.</p>
 <div class="tbl"><table><thead><tr><th>الشهر الهجري</th><th>غرّته (ميلادي)</th><th>عدد أيامه</th><th>المصدر</th></tr></thead><tbody>${HT.map(hrow).join('')}</tbody></table></div>
-${adm?'<div class="toolbar" style="margin:10px 0 0"><button class="btn" data-act="pgHAdd">+ إضافة الشهر التالي</button></div>':''}</details>
-${ed?`<details class="card" style="margin-bottom:14px" ${F.addOpen?'open':''}><summary style="cursor:pointer"><b>➕ إضافة محطة مستجدة</b></summary><div class="form" style="margin-top:12px">
+${adm?'<div class="toolbar" style="margin:10px 0 0"><button class="btn" data-act="pgHAdd">+ إضافة الشهر التالي</button></div>':''}</div>
+`:TB==='add'&&ed?`<div class="card"><h3>➕ إضافة محطة مستجدة</h3><div class="form" style="margin-top:12px">
 <label>اسم المحطة<input class="in" id="pgN" placeholder="مثال: لقاء تربوي مع الأولياء"></label>
 <label>الفترة أو التصنيف<select class="in" id="pgC">${[...cats.filter(c=>c!=='محطات مستجدة'),'محطات مستجدة'].map(c=>`<option ${c==='محطات مستجدة'?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
 <label>القاعدة الزمنية<input class="in" id="pgR" placeholder="مثال: منتصف الشهر"></label>
@@ -3608,8 +3609,7 @@ ${ed?`<details class="card" style="margin-bottom:14px" ${F.addOpen?'open':''}><s
 <label>التوقيت<input class="in" id="pgTm" placeholder="08:00–12:00"></label>
 <label>المكان<input class="in" id="pgPl" placeholder="فرع القصر"></label>
 <label class="w">الملاحظات والتفاصيل التنظيمية<textarea class="in" id="pgNt" rows="3"></textarea></label></div>
-<div class="toolbar" style="margin:10px 0 0"><button class="btn pri" data-act="pgAdd">إضافة المحطة</button><button class="btn" data-act="pgClear">إفراغ الحقول</button></div></details>`:''}
-<div class="card"><div class="toolbar"><select class="in" data-chg="pgFilter" data-f="cat"><option value="">كل الفئات</option>${cats.map(c=>`<option ${F.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
+<div class="toolbar" style="margin:10px 0 0"><button class="btn pri" data-act="pgAdd">إضافة المحطة</button><button class="btn" data-act="pgClear">إفراغ الحقول</button></div></div>`:`<div class="card"><div class="toolbar"><select class="in" data-chg="pgFilter" data-f="cat"><option value="">كل الفئات</option>${cats.map(c=>`<option ${F.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
 <input class="in" type="search" data-chg="pgFilter" data-f="q" placeholder="البحث عن محطة" value="${esc(F.q||'')}">
 <label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" style="width:auto" data-chg="pgFilter" data-f="prep" ${F.prep?'checked':''}> تحتاج تحضيرًا</label>
 ${adm?'<button class="btn bad sm" data-act="pgReset">استعادة القيم الأولية</button>':''}</div>
@@ -3618,7 +3618,7 @@ ${adm?'<button class="btn bad sm" data-act="pgReset">استعادة القيم �
 ${prep.length?`<div class="warn">محطات تحتاج تحضيرًا الآن (${prep.length}): ${prep.map(r=>esc(r.st.name)).join('، ')}</div>`:''}
 ${cfl.length?`<div class="bad">تعارض مع الرزنامة (${cfl.length}): ${cfl.slice(0,6).map(r=>esc(r.st.name)+' ← '+esc(r.cf)).join('، ')}${cfl.length>6?' …':''}</div>`:''}</div>
 <p style="margin:0 0 6px"><b>${L.length}</b> محطة معروضة</p>
-<div class="tbl" style="max-height:70vh"><table class="pgt"><thead><tr><th>المحطة</th><th>القاعدة الزمنية</th><th>القاعدة المعدّلة</th><th>الموعد الاستثنائي</th><th>الموعد المعتمد</th><th>التوقيت</th><th>المكان</th><th>الملاحظات التنظيمية</th><th>سبب التعديل</th></tr></thead><tbody>${L.map(row).join('')||'<tr><td colspan="9" class="empty">لا محطات مطابقة.</td></tr>'}</tbody></table></div></div>`}
+<div class="tbl" style="max-height:70vh"><table class="pgt"><thead><tr><th>المحطة</th><th>القاعدة الزمنية</th><th>القاعدة المعدّلة</th><th>الموعد الاستثنائي</th><th>الموعد المعتمد</th><th>التوقيت</th><th>المكان</th><th>الملاحظات التنظيمية</th><th>سبب التعديل</th></tr></thead><tbody>${L.map(row).join('')||'<tr><td colspan="9" class="empty">لا محطات مطابقة.</td></tr>'}</tbody></table></div></div>`}`}
 const pgFind=id=>PG().stations.find(s=>s.id===id);
 const pgCsvEsc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
 function pgCsvOf(rows,head,fn){return '\ufeff'+[head,...rows.map(fn)].map(r=>r.map(pgCsvEsc).join(',')).join('\r\n')}
@@ -3647,6 +3647,7 @@ pgAdd(){const n=($('#pgN').value||'').trim();if(!n)return toast('اكتب اسم
 if(t&&f&&t<f)return toast('تاريخ النهاية قبل البداية','warn');
 const st={id:uid('x'),cat:$('#pgC').value||'محطات مستجدة',name:n,ruleText:($('#pgR').value||'').trim()||'تاريخ ثابت',calc:f?{k:'abs',from:f,to:t||''}:{k:'none'},time:($('#pgTm').value||'').trim(),place:($('#pgPl').value||'').trim(),note:($('#pgNt').value||'').trim(),remind:3};
 mutate('إضافة محطة',n,()=>{PG().stations.push(st)});toast('أُضيفت «'+n+'»')},
+pgTab(e){UI.pg.tab=e.dataset.id;render()},
 pgHAdd(){const T=pgHT(),l=T[T.length-1];if(!l)return;let m=l.m+1,y=l.y;if(m>12){m=1;y++}mutate('إضافة شهر هجري',PG_HM[m-1]+' '+y,()=>{PG().hij.push({y,m,s:calAdd(l.s,30),src:'est'})})},
 pgClear(){['pgN','pgR','pgF1','pgF2','pgTm','pgPl','pgNt'].forEach(i=>{const x=$('#'+i);if(x)x.value=''})},
 pgEdit(e){const s=pgFind(e.dataset.id);if(!s)return;const P=PG();
