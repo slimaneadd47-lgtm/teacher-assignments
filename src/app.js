@@ -3705,7 +3705,19 @@ ntfTest(){try{new Notification('تجربة الإشعارات',{body:'تعمل �
 setTimeout(ntfCheck,4000);setInterval(ntfCheck,30*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)ntfCheck()});
 function vPlan(){return pgView()}
 
-const VIEWS={tt:vTT,lists:vLists,extra:vExtra,users:vUsers,exams:vExams,qx:vQx,plan:vPlan,env:vEnv,dashboard:vDashboard,assign:vAssign,teachers:vTeachers,sections:vSections,search:vSearch,stats:vStats,checks:vChecks,reports:vReports,log:vLog,settings:vSettings};
+const VIEWS={home:vHome,tt:vTT,lists:vLists,extra:vExtra,users:vUsers,exams:vExams,qx:vQx,plan:vPlan,env:vEnv,dashboard:vDashboard,assign:vAssign,teachers:vTeachers,sections:vSections,search:vSearch,stats:vStats,checks:vChecks,reports:vReports,log:vLog,settings:vSettings};
+
+/* ===== الصفحة الرئيسية: بطاقات مجمّعة بدل الشريط الجانبي ===== */
+const HOME_SUB={dashboard:'ملخص الوضع والتنبيهات',assign:'إسناد المواد للأقسام',teachers:'ملفات الأساتذة وأنصبتهم',lists:'قوائم جاهزة للطباعة',extra:'الحصص الإضافية والحصيلة',sections:'الأقسام ومسؤولوها',exams:'جداول الامتحانات والمراقبة',qx:'برنامج امتحان القرآن',plan:'محطات الموسم والرزنامة',tt:'الجدول الأسبوعي',env:'أظرفة الامتحانات',search:'بحث متعدد المعايير',stats:'قراءات وإحصائيات',checks:'فحص الجودة والتعارضات',reports:'وثائق جاهزة وتصدير',log:'سجل التعديلات',users:'الحسابات والأدوار',settings:'المؤسسة والنسخ الاحتياطي'};
+function vHome(){const L=mList(),groups=[];
+L.forEach(([k,n,i])=>{const g=NAV_GRP[k]||'أخرى';let G=groups.find(x=>x.g===g);if(!G)groups.push(G={g,items:[]});G.items.push([k,n,i])});
+return `<div class="home">${groups.map(G=>`<section class="hsec"><h3>${esc(G.g)}</h3><div class="hgrid">${G.items.map(([k,n,i])=>`<a class="htile" href="#/${k}"><span class="ic">${i}</span><b>${esc(n)}</b><small>${esc(HOME_SUB[k]||'')}</small>${k==='checks'?'<span class="bdg" id="chkBadge" style="display:none"></span>':''}</a>`).join('')}</div></section>`).join('')}</div>`}
+const render40=render;
+render=function(){render40();try{const top=document.querySelector('.top');if(!top)return;
+let b=document.getElementById('topBrand');if(!b){b=document.createElement('a');b.id='topBrand';b.href='#/home';b.className='tbrand';top.insertBefore(b,top.firstChild)}
+b.innerHTML=`<span class="tlogo">${DB.meta.logo?`<img src="${DB.meta.logo}" alt="">`:esc((DB.meta.school||'م').trim().charAt(0))}</span><span><b>${esc(DB.meta.school||'المنصة')}</b><small>${esc(DB.meta.year||'')}</small></span>`;
+let h=document.getElementById('topHome');if(!h){h=document.createElement('a');h.id='topHome';h.href='#/home';h.className='btn';h.textContent='🏠 الرئيسية';top.insertBefore(h,b.nextSibling)}
+h.style.display=UI.route==='home'?'none':''}catch(e){}};
 const BUILD='2026-12-14 · ي';
 const NAV_CORE=['dashboard','assign','teachers','lists','exams','qx','plan','tt','search'];
 function navSimple(){try{return localStorage.getItem('dir_full')!=='1'}catch(e){return true}}
@@ -3725,7 +3737,7 @@ $('#nav').innerHTML=h;
 if(ned)$('#nav').querySelectorAll('[data-nk]').forEach(el=>{el.ondragstart=e=>{e.dataTransfer.setData('text/plain',el.dataset.nk)};el.ondragover=e=>e.preventDefault();
 el.ondrop=e=>{e.preventDefault();const f=e.dataTransfer.getData('text/plain'),t=el.dataset.nk;if(!f||f===t)return;const o=navSorted().map(x=>x[0]);o.splice(o.indexOf(f),1);o.splice(o.indexOf(t),0,f);navOrdSet(o);renderNav()}})}
 function render(){
-const r=(location.hash.replace('#/','')||'dashboard').split('?')[0];UI.route=VIEWS[r]?r:'dashboard';if((UI.route==='settings'&&!can('admin'))||(UI.route==='users'&&!can('admin'))){location.hash='#/dashboard';return}
+const r=(location.hash.replace('#/','')||'home').split('?')[0];UI.route=VIEWS[r]?r:'home';if((UI.route==='settings'&&!can('admin'))||(UI.route==='users'&&!can('admin'))){location.hash='#/dashboard';return}
 renderNav();$('#view').innerHTML=VIEWS[UI.route]();applyPerms($('#view'));renderMe();updateBadges();
 $('#brandName').textContent=DB.meta.school;$('#brandYear').textContent='السنة الدراسية '+DB.meta.year;
 const lg=$('#logo');lg.innerHTML=DB.meta.logo?`<img src="${DB.meta.logo}" alt="">`:esc((DB.meta.school||'م').trim().charAt(0));document.title=DB.meta.school+' — منصة الإسنادات';
@@ -3830,7 +3842,7 @@ o.levels.forEach(l=>{l.sections=l.sections||[];l.sections.forEach(s=>{if(s.branc
 document.addEventListener('click',async ev=>{const a=ev.target.closest&&ev.target.closest('a[href^="sbfile:"]');if(!a)return;ev.preventDefault();
 const w=window.open('','_blank');try{const r=await Store.api('api_fileUrl',a.getAttribute('href'));if(w)w.location.href=r.url;else location.href=r.url}catch(e){if(w)w.close();toast(e.message,'bad')}},true);
 async function boot(){window.__booted=true;try{
-const th=lsGet('dir_theme');if(th)document.documentElement.dataset.theme=th;
+const th=lsGet('dir_theme');document.documentElement.dataset.theme=th||'dark';
 tipBind();Store.detect();
 if(Store.mode!=='local'){try{await authStart()}catch(err){$('#view').innerHTML='<div class="card" style="margin:12px"><b style="color:var(--bad)">تعذّر الاتصال بالخادم</b><p>'+esc(err.message)+'</p><button class="btn pri" onclick="location.reload()">إعادة المحاولة</button></div>';renderNav();return}}
 renderNav();renderMe();
@@ -3840,7 +3852,7 @@ if(d){DB=normalizeDB(d)}else{DB=makeSeed();logEv('تهيئة','استيراد ا
 if(Store.mode==='local'){DB=makeSeed()}
 else{$('#view').innerHTML='<div class="card" style="margin:12px"><b style="color:var(--bad)">تعذّر تحميل البيانات</b><p>'+esc(err.message)+'</p><button class="btn pri" onclick="location.reload()">إعادة المحاولة</button></div>';return}}
 Store.base=Store.dirty?null:JSON.stringify(DB);
-compute();if(!location.hash)location.hash='#/dashboard';render();if(ME.mustChange)setTimeout(()=>{toast('غيّر كلمة السر المؤقتة الآن','warn');accountModal()},500);
+compute();if(!location.hash)location.hash='#/home';render();if(ME.mustChange)setTimeout(()=>{toast('غيّر كلمة السر المؤقتة الآن','warn');accountModal()},500);
 setSync('ok',{gas:'متصل بـ Google Sheets',remote:'متصل بـ Google Sheets',local:'وضع محلي'}[Store.mode]);
 if(Store.dirty&&(can('edit')||can('exam')||can('prog')))Store.flush(true);
 }catch(err){const v=document.getElementById('view');v.innerHTML='<div class="card" style="margin:12px;color:var(--bad)"><b>تعذّر تشغيل المنصة</b><pre dir="ltr" style="white-space:pre-wrap">'+String(err&&err.stack||err).replace(/</g,'&lt;')+'</pre></div>'}}

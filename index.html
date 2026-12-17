@@ -305,6 +305,26 @@ details.card>summary::-webkit-details-marker{display:none}
 .pgtile.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent),0 8px 20px rgba(0,0,0,.18)}
 .pgtile .bdg{position:absolute;top:8px;inset-inline-start:8px;background:var(--bad);color:#fff;border-radius:99px;font-size:11px;font-weight:700;min-width:22px;line-height:22px;padding:0 6px}
 
+/* ===== بلا شريط جانبي + بطاقات الصفحة الرئيسية ===== */
+.side{display:none!important}
+.app{display:block}
+.main{max-width:1380px;margin:0 auto;width:100%}
+.tbrand{display:flex;gap:10px;align-items:center;text-decoration:none;color:var(--text);flex:none}
+.tbrand .tlogo{width:36px;height:36px;border-radius:11px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;overflow:hidden}
+.tbrand .tlogo img{width:100%;height:100%;object-fit:cover}
+.tbrand b{display:block;font-size:15px;line-height:1.2}.tbrand small{color:var(--muted);font-size:11.5px}
+.hsec{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:16px 18px 18px;margin-bottom:16px}
+.hsec h3{margin:0 0 14px;font-size:14px;color:var(--text-2);font-weight:700;display:flex;align-items:center;gap:12px}
+.hsec h3::after{content:"";flex:1;border-top:1px solid var(--line)}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.htile,.pgtile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;padding:18px 10px 16px;min-height:150px;border:1px solid var(--line);border-radius:20px;text-decoration:none;color:var(--text);text-align:center;cursor:pointer;background:linear-gradient(180deg,var(--accent-2) 0%,var(--surface) 80%);box-shadow:0 2px 8px rgba(0,0,0,.10);transition:.15s}
+.htile:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.22);border-color:var(--accent)}
+.htile .ic{font-size:46px;line-height:1.1;margin-bottom:4px;filter:drop-shadow(0 4px 5px rgba(0,0,0,.3))}
+.htile b{font-size:15px;font-weight:800}.htile small{font-size:12px;color:var(--muted)}
+.htile .bdg{position:absolute;top:10px;inset-inline-start:10px;background:var(--bad);color:#fff;border-radius:99px;font-size:11px;font-weight:700;min-width:22px;line-height:22px;padding:0 6px}
+@media (max-width:900px){.hgrid{grid-template-columns:repeat(2,1fr);gap:10px}.htile{min-height:130px}.tbrand small{display:none}#topHome{display:none!important}}
+:root[data-theme="dark"]{--bg:#0b1424;--surface:#14233a;--surface-2:#1a2c47;--line:#24395a;--line-2:#2f4a73;--accent:#5b9bf0;--accent-2:#1d3a66;--info-bg:#1d3a66}
+
 </style>
 <script>
 /* تشخيص مبكر: يعمل حتى لو فشل السكربت الرئيسي في التحليل */
@@ -4063,7 +4083,19 @@ ntfTest(){try{new Notification('تجربة الإشعارات',{body:'تعمل �
 setTimeout(ntfCheck,4000);setInterval(ntfCheck,30*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)ntfCheck()});
 function vPlan(){return pgView()}
 
-const VIEWS={tt:vTT,lists:vLists,extra:vExtra,users:vUsers,exams:vExams,qx:vQx,plan:vPlan,env:vEnv,dashboard:vDashboard,assign:vAssign,teachers:vTeachers,sections:vSections,search:vSearch,stats:vStats,checks:vChecks,reports:vReports,log:vLog,settings:vSettings};
+const VIEWS={home:vHome,tt:vTT,lists:vLists,extra:vExtra,users:vUsers,exams:vExams,qx:vQx,plan:vPlan,env:vEnv,dashboard:vDashboard,assign:vAssign,teachers:vTeachers,sections:vSections,search:vSearch,stats:vStats,checks:vChecks,reports:vReports,log:vLog,settings:vSettings};
+
+/* ===== الصفحة الرئيسية: بطاقات مجمّعة بدل الشريط الجانبي ===== */
+const HOME_SUB={dashboard:'ملخص الوضع والتنبيهات',assign:'إسناد المواد للأقسام',teachers:'ملفات الأساتذة وأنصبتهم',lists:'قوائم جاهزة للطباعة',extra:'الحصص الإضافية والحصيلة',sections:'الأقسام ومسؤولوها',exams:'جداول الامتحانات والمراقبة',qx:'برنامج امتحان القرآن',plan:'محطات الموسم والرزنامة',tt:'الجدول الأسبوعي',env:'أظرفة الامتحانات',search:'بحث متعدد المعايير',stats:'قراءات وإحصائيات',checks:'فحص الجودة والتعارضات',reports:'وثائق جاهزة وتصدير',log:'سجل التعديلات',users:'الحسابات والأدوار',settings:'المؤسسة والنسخ الاحتياطي'};
+function vHome(){const L=mList(),groups=[];
+L.forEach(([k,n,i])=>{const g=NAV_GRP[k]||'أخرى';let G=groups.find(x=>x.g===g);if(!G)groups.push(G={g,items:[]});G.items.push([k,n,i])});
+return `<div class="home">${groups.map(G=>`<section class="hsec"><h3>${esc(G.g)}</h3><div class="hgrid">${G.items.map(([k,n,i])=>`<a class="htile" href="#/${k}"><span class="ic">${i}</span><b>${esc(n)}</b><small>${esc(HOME_SUB[k]||'')}</small>${k==='checks'?'<span class="bdg" id="chkBadge" style="display:none"></span>':''}</a>`).join('')}</div></section>`).join('')}</div>`}
+const render40=render;
+render=function(){render40();try{const top=document.querySelector('.top');if(!top)return;
+let b=document.getElementById('topBrand');if(!b){b=document.createElement('a');b.id='topBrand';b.href='#/home';b.className='tbrand';top.insertBefore(b,top.firstChild)}
+b.innerHTML=`<span class="tlogo">${DB.meta.logo?`<img src="${DB.meta.logo}" alt="">`:esc((DB.meta.school||'م').trim().charAt(0))}</span><span><b>${esc(DB.meta.school||'المنصة')}</b><small>${esc(DB.meta.year||'')}</small></span>`;
+let h=document.getElementById('topHome');if(!h){h=document.createElement('a');h.id='topHome';h.href='#/home';h.className='btn';h.textContent='🏠 الرئيسية';top.insertBefore(h,b.nextSibling)}
+h.style.display=UI.route==='home'?'none':''}catch(e){}};
 const BUILD='2026-12-14 · ي';
 const NAV_CORE=['dashboard','assign','teachers','lists','exams','qx','plan','tt','search'];
 function navSimple(){try{return localStorage.getItem('dir_full')!=='1'}catch(e){return true}}
@@ -4083,7 +4115,7 @@ $('#nav').innerHTML=h;
 if(ned)$('#nav').querySelectorAll('[data-nk]').forEach(el=>{el.ondragstart=e=>{e.dataTransfer.setData('text/plain',el.dataset.nk)};el.ondragover=e=>e.preventDefault();
 el.ondrop=e=>{e.preventDefault();const f=e.dataTransfer.getData('text/plain'),t=el.dataset.nk;if(!f||f===t)return;const o=navSorted().map(x=>x[0]);o.splice(o.indexOf(f),1);o.splice(o.indexOf(t),0,f);navOrdSet(o);renderNav()}})}
 function render(){
-const r=(location.hash.replace('#/','')||'dashboard').split('?')[0];UI.route=VIEWS[r]?r:'dashboard';if((UI.route==='settings'&&!can('admin'))||(UI.route==='users'&&!can('admin'))){location.hash='#/dashboard';return}
+const r=(location.hash.replace('#/','')||'home').split('?')[0];UI.route=VIEWS[r]?r:'home';if((UI.route==='settings'&&!can('admin'))||(UI.route==='users'&&!can('admin'))){location.hash='#/dashboard';return}
 renderNav();$('#view').innerHTML=VIEWS[UI.route]();applyPerms($('#view'));renderMe();updateBadges();
 $('#brandName').textContent=DB.meta.school;$('#brandYear').textContent='السنة الدراسية '+DB.meta.year;
 const lg=$('#logo');lg.innerHTML=DB.meta.logo?`<img src="${DB.meta.logo}" alt="">`:esc((DB.meta.school||'م').trim().charAt(0));document.title=DB.meta.school+' — منصة الإسنادات';
@@ -4188,7 +4220,7 @@ o.levels.forEach(l=>{l.sections=l.sections||[];l.sections.forEach(s=>{if(s.branc
 document.addEventListener('click',async ev=>{const a=ev.target.closest&&ev.target.closest('a[href^="sbfile:"]');if(!a)return;ev.preventDefault();
 const w=window.open('','_blank');try{const r=await Store.api('api_fileUrl',a.getAttribute('href'));if(w)w.location.href=r.url;else location.href=r.url}catch(e){if(w)w.close();toast(e.message,'bad')}},true);
 async function boot(){window.__booted=true;try{
-const th=lsGet('dir_theme');if(th)document.documentElement.dataset.theme=th;
+const th=lsGet('dir_theme');document.documentElement.dataset.theme=th||'dark';
 tipBind();Store.detect();
 if(Store.mode!=='local'){try{await authStart()}catch(err){$('#view').innerHTML='<div class="card" style="margin:12px"><b style="color:var(--bad)">تعذّر الاتصال بالخادم</b><p>'+esc(err.message)+'</p><button class="btn pri" onclick="location.reload()">إعادة المحاولة</button></div>';renderNav();return}}
 renderNav();renderMe();
@@ -4198,7 +4230,7 @@ if(d){DB=normalizeDB(d)}else{DB=makeSeed();logEv('تهيئة','استيراد ا
 if(Store.mode==='local'){DB=makeSeed()}
 else{$('#view').innerHTML='<div class="card" style="margin:12px"><b style="color:var(--bad)">تعذّر تحميل البيانات</b><p>'+esc(err.message)+'</p><button class="btn pri" onclick="location.reload()">إعادة المحاولة</button></div>';return}}
 Store.base=Store.dirty?null:JSON.stringify(DB);
-compute();if(!location.hash)location.hash='#/dashboard';render();if(ME.mustChange)setTimeout(()=>{toast('غيّر كلمة السر المؤقتة الآن','warn');accountModal()},500);
+compute();if(!location.hash)location.hash='#/home';render();if(ME.mustChange)setTimeout(()=>{toast('غيّر كلمة السر المؤقتة الآن','warn');accountModal()},500);
 setSync('ok',{gas:'متصل بـ Google Sheets',remote:'متصل بـ Google Sheets',local:'وضع محلي'}[Store.mode]);
 if(Store.dirty&&(can('edit')||can('exam')||can('prog')))Store.flush(true);
 }catch(err){const v=document.getElementById('view');v.innerHTML='<div class="card" style="margin:12px;color:var(--bad)"><b>تعذّر تشغيل المنصة</b><pre dir="ltr" style="white-space:pre-wrap">'+String(err&&err.stack||err).replace(/</g,'&lt;')+'</pre></div>'}}
