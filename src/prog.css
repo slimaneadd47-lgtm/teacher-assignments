@@ -108,3 +108,4 @@ details.card>summary::-webkit-details-marker{display:none}
 .tbrand .twl{height:54px;max-width:250px}.hbanner{background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 18px;margin:0 0 16px;text-align:center;box-shadow:var(--shadow)}.hbanner img{display:block;margin:0 auto;width:auto;max-width:100%;max-height:150px;object-fit:contain}
 
 .contb{margin-inline-start:6px;background:linear-gradient(135deg,#10b981,#18c1d9);color:#fff;border-color:transparent;font-weight:700}
+.i3{width:76px;height:76px}.htile .ic,.pgtile .ic{width:88px;height:84px}
