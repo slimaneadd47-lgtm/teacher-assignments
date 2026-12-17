@@ -4055,8 +4055,7 @@ pgF(e){const s=pgFind(e.dataset.id);if(!s)return;const f=e.dataset.f;mutate('ت�
 pgHij(e){mutate('ضبط الهجري','',()=>{PG().hijri=+e.value||0})},
 pgFilter(e){const f=e.dataset.f;UI.pg[f]=f==='prep'?e.checked:e.value;render()}});
 ['pgPrint','pgCsv','pgYear','pgCsvReports','pgReport','pgPrep','pgTab'].forEach(k=>SAFE_ACT.add(k));SAFE_CHG.add('pgFilter');SAFE_ACT.add('closeModal');
-function vPlan(){UI.pl=UI.pl||{tab:'year',lv:'',sec:'',aud:''};const first=UI.pl.tab==='first';
-return `<div class="tabs"><button class="${first?'':'on'}" data-act="plTab" data-id="year">الخطة والبرنامج</button><button class="${first?'on':''}" data-act="plTab" data-id="first">برنامج الأسبوع الأول</button></div>${first?`<div class="pagehead"><div><h1>برنامج الأسبوع الأول</h1><p class="sub" style="margin:0">برنامج الدراسة للأسبوع الأول بعد بداية العام والعطل.</p></div><div class="acts"><button class="btn" data-act="plPrint">🖨 طباعة</button><button class="btn" data-act="plExport">⬇ تصدير Excel</button></div></div>${plFirstView()}`:pgView()}`}
+function vPlan(){return pgView()}
 
 const VIEWS={tt:vTT,lists:vLists,extra:vExtra,users:vUsers,exams:vExams,qx:vQx,plan:vPlan,env:vEnv,dashboard:vDashboard,assign:vAssign,teachers:vTeachers,sections:vSections,search:vSearch,stats:vStats,checks:vChecks,reports:vReports,log:vLog,settings:vSettings};
 const BUILD='2026-12-14 · ي';
