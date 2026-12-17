@@ -1663,9 +1663,9 @@ const ov=[];let di=0;
 wb.sheets.forEach((sh,i)=>{const hasD=!!(sh.logo&&lg);
 files.push({name:`xl/worksheets/sheet${i+1}.xml`,data:sh.xml(hasD)});
 ov.push(`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`);
-if(hasD){di++;const L=sh.logo,emu=px=>Math.round(px*9525);
+if(hasD){di++;const L=sh.logo,emu=px=>Math.round(px*9525);if(L.center){const wd=sh.widths||[],pxw=c=>Math.round((wd[c]||9)*7+5);let tot=0;for(let c=0;c<wd.length;c++)tot+=pxw(c);const left=Math.max(0,(tot-L.w)/2);let cum=0,c=0;while(c<wd.length-1&&cum+pxw(c)<=left){cum+=pxw(c);c++}L.col=c;L.off=left-cum}
 files.push({name:`xl/worksheets/_rels/sheet${i+1}.xml.rels`,data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing${di}.xml"/></Relationships>`});
-files.push({name:`xl/drawings/drawing${di}.xml`,data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><xdr:oneCellAnchor><xdr:from><xdr:col>${L.col||0}</xdr:col><xdr:colOff>${emu(4)}</xdr:colOff><xdr:row>${L.row||0}</xdr:row><xdr:rowOff>${emu(3)}</xdr:rowOff></xdr:from><xdr:ext cx="${emu(L.w)}" cy="${emu(L.h)}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Logo"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${emu(L.w)}" cy="${emu(L.h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`});
+files.push({name:`xl/drawings/drawing${di}.xml`,data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><xdr:oneCellAnchor><xdr:from><xdr:col>${L.col||0}</xdr:col><xdr:colOff>${emu(L.off||4)}</xdr:colOff><xdr:row>${L.row||0}</xdr:row><xdr:rowOff>${emu(3)}</xdr:rowOff></xdr:from><xdr:ext cx="${emu(L.w)}" cy="${emu(L.h)}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Logo"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${emu(L.w)}" cy="${emu(L.h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`});
 files.push({name:`xl/drawings/_rels/drawing${di}.xml.rels`,data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/logo.${lg.ext}"/></Relationships>`});
 ov.push(`<Override PartName="/xl/drawings/drawing${di}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`)}});
 if(di)files.push({name:`xl/media/logo.${lg.ext}`,data:lg.bytes});
@@ -1677,17 +1677,19 @@ files.unshift({name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UT
 {name:'xl/styles.xml',data:wb.stylesXML()});
 return zipStore(files)};
 return wb}
+const logoAR=()=>{const m=DB.meta||{};return m.logoW&&m.logoH?m.logoW/m.logoH:1};
+const logoWide=()=>!!(DB.meta&&DB.meta.logo)&&logoAR()>1.5;
 function logoInfo(){const u=DB.meta.logo;if(!u||!/^data:image\/(png|jpe?g);base64,/.test(u))return null;const m=u.match(/^data:image\/(png|jpe?g);base64,(.*)$/);try{const b=atob(m[2]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return {ext:m[1]==='png'?'png':'jpeg',bytes:a}}catch(e){return null}}
 const dateAr=()=>new Date().toLocaleDateString('ar-DZ-u-nu-latn');
 function useLogo(wb,o){if(!o.logo||!o.head)return false;const L=logoInfo();if(!L)return false;wb.logo=L;return true}
 function xBanner(wb,sh,N,title,sub,o,th){
 if(!o.head)return 1;
-const lg=useLogo(wb,o),c0=lg?2:1,dark=o.theme==='mono'?'000000':th.h;
-if(N<(lg?3:1))N=lg?3:1;
-sh.box(1,c0,1,N,DB.meta.school||'',{b:1,sz:16,c:dark,al:'c'});sh.h(1,28);
+const lg=useLogo(wb,o),W=lg&&logoWide(),c0=lg&&!W?2:1,dark=o.theme==='mono'?'000000':th.h;
+if(N<(lg&&!W?3:1))N=lg&&!W?3:1;
+sh.box(1,c0,1,N,W?'':(DB.meta.school||''),{b:1,sz:16,c:dark,al:'c'});sh.h(1,W?66:28);
 sh.box(2,c0,2,N,title,{b:1,sz:14,c:'000000',al:'c'});sh.h(2,24);
 sh.box(3,c0,3,N,sub,{sz:10,c:'595959',al:'c'});sh.h(3,18);
-if(lg){sh.box(1,1,3,1,null,{});sh.logo={col:0,row:0,w:62,h:62}}
+if(lg){if(W)sh.logo={col:0,row:0,w:Math.round(62*logoAR()),h:62,center:1};else{sh.box(1,1,3,1,null,{});sh.logo={col:0,row:0,w:62,h:62}}}
 sh.box(4,1,4,N,null,{bg:dark});sh.h(4,4);
 sh.h(5,8);sh.box(5,1,5,N,null,{});return 6}
 function xFooter(sh,r,N,o,notes){
@@ -1741,7 +1743,8 @@ if(o.fmt==='csv'){download(f+'.csv',toCSV(rows),'text/csv;charset=utf-8');return
 const wb=new XWB(),sub=(xo.sub?xo.sub+' · ':'')+(DB.meta.year?'السنة الدراسية '+DB.meta.year+' · ':'')+(rows.length-1)+' سجلاً';
 tableSheet(wb,{name:title,title,sub,head:rows[0],rows:rows.slice(1),o,notes:notes||xo.notes});
 download(f+'.xlsx',wb.build(),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')},{notes:xo.notes})}
-function docHead(title,o){const lg=o.logo&&DB.meta.logo;return `<div class="dh">${lg?`<img src="${DB.meta.logo}" alt="">`:'<span style="width:64px"></span>'}<div class="dt"><div class="ds">${esc(DB.meta.school||'')}</div><div class="dti">${esc(title)}</div><div class="dyr">${DB.meta.year?'السنة الدراسية '+esc(DB.meta.year):''}</div></div><span style="width:64px"></span></div>`}
+function docHead(title,o){const lg=o.logo&&DB.meta.logo;if(lg&&logoWide())return `<div class="dh wide"><img src="${DB.meta.logo}" alt=""><div class="dt"><div class="dti">${esc(title)}</div><div class="dyr">${DB.meta.year?'السنة الدراسية '+esc(DB.meta.year):''}</div></div></div>`;
+return `<div class="dh">${lg?`<img src="${DB.meta.logo}" alt="">`:'<span style="width:64px"></span>'}<div class="dt"><div class="ds">${esc(DB.meta.school||'')}</div><div class="dti">${esc(title)}</div><div class="dyr">${DB.meta.year?'السنة الدراسية '+esc(DB.meta.year):''}</div></div><span style="width:64px"></span></div>`}
 function docFoot(o,notes){const n=(notes||'').trim(),L=+o.lines||0;let h='';
 if(n||L>0)h+=`<div class="dn"><b>ملاحظات</b>${n?`<div style="white-space:pre-wrap;margin:4px 0">${esc(n)}</div>`:''}${Array.from({length:L},()=>'<div class="dl"></div>').join('')}</div>`;
 if(o.foot||o.sign)h+=`<div class="sig"><span>${o.foot?'تاريخ الإصدار: '+dateAr():''}</span><span>${o.sign?'مدير المؤسسة'+(DB.meta.director?': '+esc(DB.meta.director):''):''}</span></div>`;return h}
@@ -3047,11 +3050,11 @@ function fsHTML(sc,forPrint){const M=fsModel(sc);if(!M.S.length)return '';const 
 const tb=`<table class="fsx"><thead><tr><th colspan="2" class="c0"></th>${M.sl.map(s=>`<th>${hhmm(s.s)} - ${hhmm(s.e)}</th>`).join('')}</tr></thead><tbody>${M.days.map(d=>d.out.map((cs,r)=>{const x=M.S[r];
 return `<tr>${r===0?`<td rowspan="${M.S.length}" class="fsd" style="background:${fsDayBg(F,d.di)}"><b>${QX_DAYS[d.di]}</b><br>${F.start?fsDate(fsAdd(F.start,d.di)):''}${fsAtt(d.di)?`<br><small style="font-weight:400">${e(fsAtt(d.di))}</small>`:''}</td>`:''}<td class="fss" style="background:${fsSecBg(F,x)}">${e(x.lbl)}${x.br?`<br><small>${e(x.br)}</small>`:''}</td>${cs.map(({cs:c,rs,c:k})=>`<td${c>1?` colspan="${c}"`:''}${rs>1?` rowspan="${rs}"`:''} style="color:${k.col};${k.bg?'background:'+k.bg+';':''}${k.ev||k.b?'font-weight:700':''}">${e(k.txt)}</td>`).join('')}</tr>`}).join('')).join('')}</tbody></table>`;
 const hr=(fsSide(F)&&M.hrs.length)?`<div class="fsh"><div class="fsht">المواد الأساسية لكل شعبة والحجم الساعي الخاص بالأسبوع الأول</div>${M.hrs.map(h=>{const tot=h.rows.reduce((a,r)=>a+r[1],0);return `<table class="fsx"><thead><tr><th colspan="2">${e(h.l.name)}</th></tr></thead><tbody>${h.rows.map(([k,v])=>`<tr><td style="text-align:right">${e(k)}</td><td>${v}</td></tr>`).join('')}<tr><td><b>مجموع الفرص / أسبوع</b></td><td><b>${tot}</b></td></tr><tr><td><b>مجموع الحصص (ساعات)</b></td><td><b>${Math.round(tot*M.sh*10)/10}</b></td></tr></tbody></table>`}).join('')}</div>`:'';
-return `<div class="fsw"><div class="fsT" style="position:relative">${H.logo?`<img src="${DB.meta.logo}" alt="" style="position:absolute;right:0;top:0;height:64px">`:''}<div>${e(H.l1)}</div><div style="font-size:1.25em;font-weight:700;color:#c00000">${e(H.l2)}</div><div style="color:#c00000">${e(H.l3)}</div><div style="color:#c00000;font-weight:700">${e(H.l4)}</div></div><div class="fsr">${tb}${hr}</div><div class="fsF">${e(F.footer||FS_FOOT)}</div></div>`}
+return `<div class="fsw"><div class="fsT" style="position:relative">${H.logo?(logoWide()?`<img src="${DB.meta.logo}" alt="" style="display:block;margin:0 auto 6px;max-width:100%;max-height:90px">`:`<img src="${DB.meta.logo}" alt="" style="position:absolute;right:0;top:0;height:64px">`):''}<div>${e(H.l1)}</div><div style="font-size:1.25em;font-weight:700;color:#c00000">${e(H.l2)}</div><div style="color:#c00000">${e(H.l3)}</div><div style="color:#c00000;font-weight:700">${e(H.l4)}</div></div><div class="fsr">${tb}${hr}</div><div class="fsF">${e(F.footer||FS_FOOT)}</div></div>`}
 const FS_CSS=`.fsw{direction:rtl;font-family:inherit}.fsT{text-align:center;line-height:1.7;margin-bottom:6px}.fsr{display:flex;gap:14px;align-items:flex-start}.fsx{border-collapse:collapse;font-size:12px}.fsx th,.fsx td{border:1px solid #444;padding:4px 6px;text-align:center;vertical-align:middle}.fsx th{background:#ddebf7;font-weight:700}.fsx th.c0{background:#fff;border:0}.fsd{font-size:11px;min-width:76px}.fss{font-weight:600;min-width:92px}.fsh{min-width:210px}.fsht{font-weight:700;text-align:center;margin-bottom:4px;font-size:12px}.fsh table{width:100%;margin-bottom:8px}.fsF{margin-top:10px;text-align:center}`;
 function fsXlsx(sc){const M=fsModel(sc),H=fsHead(M),wb=new XWB(),n=M.sl.length,sh=wb.addSheet('الأسبوع الأول',{});
 const st=fsSt(M.F),X=c=>String(c||'').replace('#','').toUpperCase(),hasH=fsSide(M.F)&&M.hrs.length,C0=3,W=2+n,HC=W+2,thin='444444';let r=1;const last=hasH?HC+1:W;
-const lgo=H.logo&&useLogo(wb,{logo:1,head:1}),c1=lgo?2:1;if(lgo){sh.box(1,1,4,1,null,{});sh.logo={col:0,row:0,w:62,h:62}}
+const lgo=H.logo&&useLogo(wb,{logo:1,head:1})&&!logoWide(),c1=lgo?2:1;if(lgo){sh.box(1,1,4,1,null,{});sh.logo={col:0,row:0,w:62,h:62}}
 sh.box(1,c1,1,last,H.l1,{b:1,sz:14,al:'c'});sh.h(1,26);sh.box(2,c1,2,last,H.l2,{b:1,sz:16,c:'C00000',al:'c'});sh.h(2,28);if(H.l3){sh.box(3,c1,3,last,H.l3,{b:1,sz:13,c:'C00000',al:'c'});sh.h(3,24)}if(H.l4){sh.box(4,c1,4,last,H.l4,{b:1,sz:13,c:'C00000',al:'c'});sh.h(4,24)}
 r=6;sh.box(r,1,r,2,'',{});M.sl.forEach((s,j)=>sh.set(r,C0+j,hhmm(s.s)+' - '+hhmm(s.e),{b:1,sz:st.fs+1,bg:X(st.headBg),bd:X(st.bc),al:'c'}));sh.h(r,26);r++;
 M.days.forEach(d=>{const r0=r;d.out.forEach((cs,ri)=>{const x=M.S[ri];sh.set(r,2,x.lbl+(x.br?' ('+x.br+')':''),{b:1,sz:st.fs,bg:X(fsSecBg(M.F,x)),bd:X(st.bc),al:'c'});
@@ -3182,7 +3185,7 @@ const t=document.getElementById('mTitle');if(t)t.textContent=cur?cur[2]+' '+cur[
 function mHead(){const top=document.querySelector('.top');if(!top||document.getElementById('mTitle'))return;
 const t=document.createElement('b');t.id='mTitle';top.insertBefore(t,top.firstChild);
 const b=document.createElement('button');b.className='btn ghost';b.id='mSearch';b.dataset.act='mSearch';b.textContent='🔍';top.insertBefore(b,top.children[1])}
-function mIcon(){try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle='#1d5fb4';x.fillRect(0,0,180,180);
+function mIcon(){return;try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle='#1d5fb4';x.fillRect(0,0,180,180);
 if(DB.meta.logo){const im=new Image();im.onload=()=>{x.fillStyle='#fff';x.fillRect(0,0,180,180);x.drawImage(im,20,20,140,140);set()};im.onerror=txt;im.src=DB.meta.logo}else txt();
 function txt(){x.fillStyle='#fff';x.font='bold 100px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText((DB.meta.school||'م').trim().charAt(0),90,96);set()}
 function set(){const u=c.toDataURL('image/png');let l=document.querySelector('link[rel=apple-touch-icon]');if(!l){l=document.createElement('link');l.rel='apple-touch-icon';document.head.appendChild(l)}l.href=u;
@@ -3750,9 +3753,11 @@ async bkNow(){try{await Store.flush();await Store.api('api_backupNow');toast('�
 async bkRestore(e){if(!await confirmDlg('استرجاع هذه النسخة؟ ستُستبدل بياناتك الحالية بها (وتُحفظ نسخة من الحالية قبل ذلك).','استرجاع'))return;
 try{await Store.flush();await Store.api('api_backupRestore',+e.dataset.id);toast('✓ تم الاسترجاع — جارٍ إعادة التحميل');setTimeout(()=>location.reload(),900)}catch(x){toast('تعذّر الاسترجاع: '+x.message,'bad')}}});
 /* ===== أيقونة التطبيق من شعار المؤسسة ===== */
+function icSide(im){try{const c=document.createElement('canvas'),W=120,H=Math.max(1,Math.round(120*im.height/im.width));c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0,W,H);const d=x.getImageData(0,0,W,H).data;let L=0,R=0;const a=Math.round(W*.3);
+for(let y=0;y<H;y++)for(let i=0;i<W;i++){const o=(y*W+i)*4,al=d[o+3],ink=al>40&&(255*3-(d[o]+d[o+1]+d[o+2]))>90?1:0;const sat=Math.max(d[o],d[o+1],d[o+2])-Math.min(d[o],d[o+1],d[o+2]);const v=ink&&sat>40?2:ink?.5:0;if(i<a)L+=v;else if(i>=W-a)R+=v}return R>=L?1:-1}catch(e){return 1}}
 function applyIcon(){try{const L=DB.meta.logo||'',nm=(DB.meta.school||'م').trim(),key=L||('L:'+nm);if(applyIcon.last===key)return;applyIcon.last=key;
 const mk=(src,n)=>{const c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d');
-if(src){const sz=Math.min(src.width,src.height);x.fillStyle='#fff';x.fillRect(0,0,n,n);x.drawImage(src,(src.width-sz)/2,(src.height-sz)/2,sz,sz,0,0,n,n)}
+if(src){x.fillStyle='#fff';x.fillRect(0,0,n,n);const sq=src.width/src.height,pad=Math.round(n*.06);if(sq>1.5){const cw=Math.round(src.height*.87),sd=icSide(src),sx=sd>0?src.width-cw:0,k=(n-2*pad)/src.height,dw=cw*k;x.drawImage(src,sx,0,cw,src.height,(n-dw)/2,pad,dw,n-2*pad)}else{const sz=Math.min(src.width,src.height);x.drawImage(src,(src.width-sz)/2,(src.height-sz)/2,sz,sz,0,0,n,n)}}
 else{x.fillStyle='#1f62b5';x.fillRect(0,0,n,n);x.fillStyle='#fff';x.font='bold '+Math.round(n*.58)+'px Tajawal,Tahoma,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(nm.charAt(0),n/2,n/2+n*.04)}
 return c.toDataURL('image/png')};
 const set=(rel,href,extra)=>{let l=document.head.querySelector('link[rel="'+rel+'"]'+(extra?'[sizes="'+extra+'"]':''));if(!l){l=document.createElement('link');l.rel=rel;if(extra)l.sizes=extra;document.head.appendChild(l)}l.href=href;if(rel==='icon')l.type='image/png'};
@@ -3767,11 +3772,11 @@ const IC3G={"dashboard": "<rect x=\"19\" y=\"32\" width=\"7\" height=\"12\" rx=\
 let IC3N=0;function ic3(k){const n=++IC3N;return `<svg class="i3" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="ig${n}" x1="0" y1="0" x2="0.8" y2="1"><stop offset="0" style="stop-color:hsl(var(--h,210) 100% 68%)"/><stop offset=".55" style="stop-color:hsl(var(--h,210) 95% 55%)"/><stop offset="1" style="stop-color:hsl(calc(var(--h,210) + 28) 90% 46%)"/></linearGradient><linearGradient id="ih${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect class="i3d" x="7" y="11" width="50" height="50" rx="16"/><rect x="7" y="6" width="50" height="50" rx="16" fill="url(#ig${n})"/><path d="M12 24c0-9 6-14 15-14h10c9 0 15 5 15 14-9 5-31 5-40 0z" fill="url(#ih${n})" opacity=".6"/><g class="i3f" transform="translate(0 -3)"><g class="i3s">${IC3G[k]||IC3G._}</g></g><path class="i3sp a" d="M54 8l1.8 4.2L60 14l-4.2 1.8L54 20l-1.8-4.2L48 14l4.2-1.8z"/><path class="i3sp b" d="M9 38l1.3 3 3 1.3-3 1.3L9 46.6l-1.3-3L4.7 42.3l3-1.3z"/></svg>`}
 function vHome(){const L=mList(),groups=[];
 L.forEach(([k,n,i])=>{const g=NAV_GRP[k]||'أخرى';let G=groups.find(x=>x.g===g);if(!G)groups.push(G={g,items:[]});G.items.push([k,n,i])});
-return `<div class="home">${groups.map(G=>`<section class="hsec"><h3>${esc(G.g)}</h3><div class="hgrid">${G.items.map(([k,n,i])=>`<a class="htile" href="#/${k}"><span class="ic">${ic3(k)}</span><b>${esc(n)}</b><small>${esc(HOME_SUB[k]||'')}</small>${k==='checks'?'<span class="bdg" id="chkBadge" style="display:none"></span>':''}</a>`).join('')}</div></section>`).join('')}</div>`}
+return `<div class="home">${DB.meta.logo&&logoWide()?`<div class="hbanner"><img src="${DB.meta.logo}" alt="${esc(DB.meta.school||'')}"></div>`:''}${groups.map(G=>`<section class="hsec"><h3>${esc(G.g)}</h3><div class="hgrid">${G.items.map(([k,n,i])=>`<a class="htile" href="#/${k}"><span class="ic">${ic3(k)}</span><b>${esc(n)}</b><small>${esc(HOME_SUB[k]||'')}</small>${k==='checks'?'<span class="bdg" id="chkBadge" style="display:none"></span>':''}</a>`).join('')}</div></section>`).join('')}</div>`}
 const render40=render;
 render=function(){render40();try{const top=document.querySelector('.top');if(!top)return;
 let b=document.getElementById('topBrand');if(!b){b=document.createElement('a');b.id='topBrand';b.href='#/home';b.className='tbrand';top.insertBefore(b,top.firstChild)}
-b.innerHTML=`<span class="tlogo">${DB.meta.logo?`<img src="${DB.meta.logo}" alt="">`:esc((DB.meta.school||'م').trim().charAt(0))}</span><span><b>${esc(DB.meta.school||'المنصة')}</b><small>${esc(DB.meta.year||'')}</small></span>`;
+b.className='tbrand'+(logoWide()?' wide':'');b.innerHTML=logoWide()?`<img class="twl" src="${DB.meta.logo}" alt="${esc(DB.meta.school||'')}"><small>${esc(DB.meta.year||'')}</small>`:`<span class="tlogo">${DB.meta.logo?`<img src="${DB.meta.logo}" alt="">`:esc((DB.meta.school||'م').trim().charAt(0))}</span><span><b>${esc(DB.meta.school||'المنصة')}</b><small>${esc(DB.meta.year||'')}</small></span>`;
 let h=document.getElementById('topHome');if(!h){h=document.createElement('a');h.id='topHome';h.href='#/home';h.className='btn';h.textContent='🏠 الرئيسية';top.insertBefore(h,b.nextSibling)}
 h.style.display=UI.route==='home'?'none':'';applyIcon()}catch(e){}};
 const BUILD='2026-12-14 · ي';
@@ -3874,7 +3879,7 @@ const a=e.target.closest('[data-act]');if(a&&ACT[a.dataset.act]){e.preventDefaul
 document.addEventListener('change',e=>{const c=e.target.closest('[data-chg]');if(c&&CHG[c.dataset.chg]){if(!can(chgLevel(c.dataset.chg))){toast('ليست لديك صلاحية للتعديل','warn');render();return}CHG[c.dataset.chg](c)}
 if((e.target.id==='restoreF'||e.target.id==='s_logo')&&!can('admin'))return;
 if(e.target.id==='restoreF'){const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=async()=>{try{const o=JSON.parse(rd.result);if(!o.teachers||!o.levels)throw 0;if(await confirmDlg('استرجاع هذه النسخة؟ ستُستبدل البيانات الحالية.','استرجاع')){snap();DB=normalizeDB(o);logEv('استرجاع','من ملف '+f.name);compute();Store.touch();render()}}catch(x){toast('ملف غير صالح','bad')}};rd.readAsText(f)}
-if(e.target.id==='s_logo'){const f=e.target.files[0];if(!f)return;const im=new Image();const rd=new FileReader();rd.onload=()=>{im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');const s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,96,96);mutate('تعديل الشعار','',()=>{DB.meta.logo=c.toDataURL('image/png')})};im.src=rd.result};rd.readAsDataURL(f)}});
+if(e.target.id==='s_logo'){const f=e.target.files[0];if(!f)return;const im=new Image();const rd=new FileReader();rd.onload=()=>{im.onload=()=>{const W0=im.naturalWidth||im.width,H0=im.naturalHeight||im.height,k=Math.min(1,900/W0,420/H0),w=Math.max(1,Math.round(W0*k)),h=Math.max(1,Math.round(H0*k));const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,w,h);mutate('تعديل الشعار','',()=>{DB.meta.logo=c.toDataURL('image/png');DB.meta.logoW=w;DB.meta.logoH=h});toast('✓ أُدرج الشعار كاملًا بنسبته الأصلية')};im.src=rd.result};rd.readAsDataURL(f)}});
 document.addEventListener('input',e=>{
 if(e.target.id==='tfq'){UI.tf.q=e.target.value;$('#tfTable').innerHTML=teacherTable(teacherRows())}
 if(e.target.id==='sqq'){UI.sq.q=e.target.value;$('#sRes').innerHTML=searchResults()}
