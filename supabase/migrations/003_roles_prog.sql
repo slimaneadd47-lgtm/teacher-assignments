@@ -1,0 +1,2 @@
+alter table public.app_users drop constraint if exists app_users_role_check;
+alter table public.app_users add constraint app_users_role_check check (role in ('admin','editor','exams','quran','activities','viewer'));

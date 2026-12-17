@@ -398,7 +398,7 @@ function logEv(a,d){DB.log.unshift({t:now(),action:a,detail:d||'',u:ME.name});if
 function commit(action,detail,{rerender=true,noSnap=false}={}){ if(action)logEv(action,detail); compute(); Store.touch(); if(rerender)render(); updateBadges() }
 function mutate(action,detail,fn,opt){snap();fn();commit(action,detail,opt)}
 function undo(){
-if(!can('exam'))return toast('ليست لديك صلاحية للتعديل','warn');
+if(!can('exam')&&!can('prog'))return toast('ليست لديك صلاحية للتعديل','warn');
 if(!UNDO.length)return toast('لا شيء للتراجع عنه','warn');
 const log=DB.log,prev=JSON.parse(UNDO.pop());DB={...prev,log};logEv('تراجع','تم التراجع عن آخر تعديل');compute();Store.touch();render();updateBadges();toast('تم التراجع')
 }
@@ -1085,14 +1085,14 @@ document.addEventListener('change',e=>{if(e.target.id==='envFile'){if(!can('exam
 /* ============================================================
 المستخدمون والصلاحيات وتسجيل الدخول
 ============================================================ */
-const ROLE_AR={admin:'مدير',editor:'محرّر',exams:'مسؤول الامتحانات',viewer:'مطّلع'};
-const ROLE_DESC={admin:'كل الصلاحيات: البيانات، الإعدادات، المستخدمون، النسخ الاحتياطي',editor:'تعديل الإسنادات والأساتذة والأقسام والامتحانات والأظرفة والمرفقات (بلا الإعدادات والمستخدمين)',exams:'برنامج الامتحانات وطباعة الأظرفة فقط (بقية الصفحات للاطلاع)',viewer:'اطّلاع وبحث وطباعة وتصدير، بلا أي تعديل'};
+const ROLE_AR={admin:'مدير',editor:'محرّر',exams:'مسؤول الامتحانات',quran:'مشرف القرآن الكريم',activities:'مسؤولة الأنشطة اللاصفية',viewer:'مطّلع'};
+const ROLE_DESC={admin:'كل الصلاحيات: البيانات، الإعدادات، المستخدمون، النسخ الاحتياطي',editor:'تعديل الإسنادات والأساتذة والأقسام والامتحانات والأظرفة والمرفقات (بلا الإعدادات والمستخدمين)',exams:'برنامج الامتحانات وطباعة الأظرفة فقط (بقية الصفحات للاطلاع)',quran:'يملأ «الخطة والبرامج» (المحطات والتقارير والمواعيد الاستثنائية) والبقية للاطلاع',activities:'يملأ «الخطة والبرامج» (المحطات والتقارير والمواعيد الاستثنائية) والبقية للاطلاع',viewer:'اطّلاع وبحث وطباعة وتصدير، بلا أي تعديل'};
 const SAFE_ACT=new Set(['calAudSet','calPrint','calWallPrint','calWall','calXls','calIcs','calWa','arcView','arcBack','bellOpen','zoom','rotOk','mSheet','mGo','mSearch','apScope','fsScope','fsPrint','fsXls','qxUnusedExp','exGdHrsExp','navEd','navMv','navReset','ttTab','plFK','goto','goAssign','goTeachers','openTeacher','openSection','openSubject','closeDrawer','theme','pickLevel','fullSearch','resetSearch','statTab','chkCat','exportTeachers','exportSections','exportAssign','exportVac','exportSearch','exportStat','printAll','printTeachers','printHeads','printTeacher','printNotice','printSection','exTab','exPrint','exPrintT','exExport','envPrev','envAll','envNone','envPrint','myAccount','logout','doChangePw','xTab','xExport','xPrint','lsTab','lsExport','lsPrint','navMore','navMode','qxPrint','qxPrintT','qxExport','qxPrintB','qxExportB','qxTab','lsCfg','plTab','tfSpAdd','tfSpDel','qxSelAll','qxSelNone','qlExp','qlSelAll','qlSelNone','plAudSet','plChip','plTpl','plSec','plPrint','plExport']);
 const ADMIN_ACT=new Set(['visitNew','visitDel','arcSave','arcDel','saveSettings','backup','resetAll','saveConn','userNew','userEdit','userSave','userDel','stAdd','stDel','xtAdd','xtDel','quranImport']);
 const SAFE_CHG=new Set(['tf','sq','exScope','envF','envTick','xf','lsf','qxBr','qxRowSel','qxRowAll','qlQ','qlF','qlSel','qxSel','lsSel','plLv','plTSec','plAud']);
-function can(l){const r=ME.role;if(l==='view')return true;if(l==='exam')return r==='admin'||r==='editor'||r==='exams';if(l==='edit')return r==='admin'||r==='editor';if(l==='admin')return r==='admin';return false}
-function actLevel(n){if(SAFE_ACT.has(n))return 'view';if(ADMIN_ACT.has(n))return 'admin';if(/^(ex|env|qx|ql)/.test(n))return 'exam';return 'edit'}
-function chgLevel(n){if(SAFE_CHG.has(n))return 'view';if(n==='stF'||n==='xtF')return 'admin';if(/^(ex|env|qx|secBranch|lvBranch)/.test(n))return 'exam';return 'edit'}
+function can(l){const r=ME.role;if(l==='view')return true;if(l==='exam')return r==='admin'||r==='editor'||r==='exams';if(l==='edit')return r==='admin'||r==='editor';if(l==='admin')return r==='admin';if(l==='prog')return r==='admin'||r==='quran'||r==='activities';return false}
+function actLevel(n){if(SAFE_ACT.has(n))return 'view';if(ADMIN_ACT.has(n)||n==='pgReset'||n==='pgHAdd')return 'admin';if(/^pg/.test(n))return 'prog';if(/^(ex|env|qx|ql)/.test(n))return 'exam';return 'edit'}
+function chgLevel(n){if(SAFE_CHG.has(n))return 'view';if(n==='pgIn'||n==='pgHT'||n==='pgHij')return 'admin';if(/^pg/.test(n))return 'prog';if(n==='stF'||n==='xtF')return 'admin';if(/^(ex|env|qx|secBranch|lvBranch)/.test(n))return 'exam';return 'edit'}
 function permit(l){if(can(l))return true;toast('ليست لديك صلاحية لهذا الإجراء ('+ROLE_AR[ME.role]+')','warn');return false}
 function applyPerms(root){
 root=root||document;
@@ -3494,9 +3494,11 @@ const NAV=[['dashboard','لوحة القيادة','📊'],['assign','الإسن�
 const PG_SEED=(()=>{try{return JSON.parse(document.getElementById('progseed').textContent)}catch(e){return {v:1,subtitle:'',inputDefs:[],inputs:{},cats:[],stations:[]}}})();
 const PG_ST=[['','دون تقرير'],['done','نُفّذت'],['partial','نُفّذت جزئيًا'],['postponed','أُجّلت'],['cancelled','أُلغيت'],['notdone','لم تُنفَّذ'],['running','جارية']];
 const PG_Q=['ممتاز','جيد جدًا','جيد','مقبول','يحتاج إلى تحسين'];
-const PG_KINDS=[['abs','تاريخ محدد: {"k":"abs","from":"2026-10-01","to":""}'],['fix','تاريخ ثابت كل سنة: {"k":"fix","m":9,"d":8,"len":1}'],['nth','يوم أسبوع في شهر: {"k":"nth","n":1,"dow":4,"m":9}  (n=-1 للأخير، dow: 0 الأحد … 6 السبت)'],['next','أول يوم أسبوع بعد محطة: {"k":"next","ref":"g2","dow":1}'],['rel','نسبة إلى محطة: {"k":"rel","ref":"g3","a":1,"b":3}'],['self','مرساة من المدخلات: {"k":"self","an":"e1"}'],['anc','نسبة إلى مرساة: {"k":"anc","an":"e1","s":"f","a":-3,"e":"t","b":0,"wd":5,"dow":4,"dow2":6,"nxt":1,"inc":1}  (inc: تشمل يوم المرجع نفسه عند الرجوع للخلف؛ an: start,aut,e1,win,e2,spr,bem,bac,e3,end أو st:رقم_محطة)'],['none','بلا تاريخ تلقائي: {"k":"none"}']];
+const PG_KINDS=[['abs','تاريخ محدد: {"k":"abs","from":"2026-10-01","to":""}'],['fix','تاريخ ثابت كل سنة: {"k":"fix","m":9,"d":8,"len":1}'],['nth','يوم أسبوع في شهر: {"k":"nth","n":1,"dow":4,"m":9}  (n=-1 للأخير، dow: 0 الأحد … 6 السبت)'],['next','أول يوم أسبوع بعد محطة: {"k":"next","ref":"g2","dow":1}'],['rel','نسبة إلى محطة: {"k":"rel","ref":"g3","a":1,"b":3}'],['self','مرساة من المدخلات: {"k":"self","an":"e1"}'],['anc','نسبة إلى مرساة: {"k":"anc","an":"e1","s":"f","a":-3,"e":"t","b":0,"wd":5,"dow":4,"dow2":6,"nxt":1,"inc":1}  (inc: تشمل يوم المرجع نفسه عند الرجوع للخلف؛ an: start,aut,e1,win,e2,spr,bem,bac,e3,end أو st:رقم_محطة)'],['hij','تاريخ هجري حسب جدول الوزارة: {"k":"hij","m":9,"d":1,"len":1}'],['none','بلا تاريخ تلقائي: {"k":"none"}']];
 const PG=()=>{if(!DB.prog||!DB.prog.stations){DB.prog={v:1,subtitle:PG_SEED.subtitle||'',hijri:0,inputs:{...PG_SEED.inputs},cats:[...(PG_SEED.cats||[])],stations:JSON.parse(JSON.stringify(PG_SEED.stations||[]))}}
-const P=DB.prog;P.inputs=P.inputs||{};P.cats=P.cats||[];if(P.hijri===undefined)P.hijri=0;return P};
+const P=DB.prog;P.inputs=P.inputs||{};P.cats=P.cats||[];if(P.hijri===undefined)P.hijri=0;
+if(!P.hij)P.hij=JSON.parse(JSON.stringify(PG_SEED.hij||[]));
+(PG_SEED.stations||[]).forEach(x=>{if(String(x.id).startsWith('ev_')&&!P.stations.some(y=>y.id===x.id)){P.stations.push(JSON.parse(JSON.stringify(x)));if(!P.cats.includes(x.cat))P.cats.push(x.cat)}});return P};
 UI.pg=UI.pg||{cat:'',q:'',prep:false};
 const pgToday=()=>{const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())};
 const pgLastInc=(s,dow)=>{let d=pdate(s);for(let i=0;i<14;i++){if(d.getDay()===dow)return ymd(d);d.setDate(d.getDate()-1)}return ''};
@@ -3508,6 +3510,7 @@ switch(c.k){
 case 'abs':return c.from?{from:c.from,to:c.to&&c.to>c.from?c.to:''}:null;
 case 'fix':{const f=ymd(new Date(pgMonthOf(I,+c.m),(+c.m)-1,+c.d));return {from:f,to:+c.len>1?calAdd(f,+c.len-1):''}}
 case 'nth':{const y=pgMonthOf(I,+c.m);let d;if(+c.n>0){d=new Date(y,(+c.m)-1,1);while(d.getDay()!==+c.dow)d.setDate(d.getDate()+1);d.setDate(d.getDate()+7*(+c.n-1))}else{d=new Date(y,+c.m,0);while(d.getDay()!==+c.dow)d.setDate(d.getDate()-1)}return {from:ymd(d),to:''}}
+case 'hij':{const y0=+I.yr||new Date().getFullYear(),lo=y0+'-08-01',hi=(y0+1)+'-07-31';for(const x of pgHT()){if(+x.m!==+c.m)continue;const f=calAdd(x.s,(+c.d||1)-1);if(f>=lo&&f<=hi)return {from:f,to:+c.len>1?calAdd(f,+c.len-1):''}}return null}
 case 'next':{const r=refD(c.ref);if(!r)return null;const f=calNextDow(calAdd(r.to||r.from,1),+c.dow);return f?{from:f,to:''}:null}
 case 'rel':{const r=refD(c.ref);if(!r)return null;const f=calAdd(r.from,+c.a||0),t=c.b!==undefined&&c.b!==''?calAdd(r.from,+c.b):'';return {from:f,to:t&&t>f?t:''}}
 case 'self':{const b=ctx.A[c.an]||{};return b.f?{from:b.f,to:b.t&&b.t>b.f?b.t:''}:null}
@@ -3525,6 +3528,7 @@ if(ex){const p=ex.split(/\s*(?:→|إلى|\.\.|–)\s*/).map(plD);if(p[0]){r={fr
 if(!r.to){const base=pgCalc(st,ctx,depth||0);if(base&&base.to&&base.from){const n=Math.round((pdate(base.to)-pdate(base.from))/864e5);if(n>0)r.to=calAdd(r.from,n)}}}else r={bad:true}}
 if(!r||r.bad){const c=pgCalc(st,ctx,depth||0);r=c?{...c,bad:r&&r.bad}:(r&&r.bad?{from:'',to:'',bad:true}:null)}
 if(r&&!r.from)r=r.bad?{from:'',to:'',bad:true}:null;
+if(r&&r.from&&!r.exc&&st.calc&&st.calc.adj){const off=pgOff(ctx);let f=r.from,n=0;while(n<14&&(pdate(f).getDay()===5||off[f])){f=calAdd(f,1);n++}if(f!==r.from){const sp=r.to?Math.round((pdate(r.to)-pdate(r.from))/864e5):0;r={...r,from:f,to:sp?calAdd(f,sp):'',adj:true}}}
 ctx.memo[key]=r;return r}
 function pgCtx(){const P=PG(),by={};P.stations.forEach(s=>by[s.id]=s);return {I:P.inputs,A:pgAnch(P.inputs),by,memo:{}}}
 function pgRows(){const P=PG(),ctx=pgCtx(),T=pgToday();
@@ -3532,13 +3536,9 @@ return P.stations.map(st=>{const d=pgDates(st,ctx,0),from=d&&d.from||'',to=d&&d.
 days=from?Math.round((pdate(from)-pdate(T))/864e5):null,end=to||from,
 past=!!from&&end<T,run=!!from&&from<=T&&end>=T;
 const rep=!!st.status;
-return {st,from,to,exc:!!(d&&d.exc),bad:!!(d&&d.bad),days,past,run,rep,rem,
-prep:!!from&&rem>0&&days>=0&&days<=rem&&!st.prepDone&&!rep,overdue:past&&!rep,temp:!from}})}
+return {st,from,to,exc:!!(d&&d.exc),bad:!!(d&&d.bad),adj:!!(d&&d.adj),ev:!!st.ev,cf:pgConf(st,from,to,ctx),days,past,run,rep,rem,
+prep:!st.ev&&!!from&&rem>0&&days>=0&&days<=rem&&!st.prepDone&&!rep,overdue:!st.ev&&past&&!rep,temp:!from&&!st.ev}})}
 const pgEvents=()=>pgRows().filter(r=>r.from).map(r=>({name:r.st.name,from:r.from,to:r.to,type:r.st.type||'oth'}));
-function pgHijri(){const P=PG(),d=new Date();d.setDate(d.getDate()+(+P.hijri||0));
-let h='';try{h=new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'long',year:'numeric'}).format(d).replace(/\s*هـ?$/,'')+' هـ'}catch(e){}
-let g='';try{g=new Intl.DateTimeFormat('ar-DZ-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date()).replace(/^(\S+) /,'$1، ')}catch(e){}
-return {g,h}}
 const pgSt=s=>(PG_ST.find(x=>x[0]===(s||''))||PG_ST[0])[1];
 const pgRng=r=>r.from?(r.to?r.from+' ← '+r.to:r.from):'—';
 function pgStats(R){const n=R.length,c=k=>R.filter(r=>r.st.status===k).length,ev=R.filter(r=>r.st.quality),top=ev.filter(r=>r.st.quality==='ممتاز'||r.st.quality==='جيد جدًا').length;
@@ -3548,60 +3548,85 @@ const pgBar=(lab,v,max,on)=>`<div class="pg-bar"><span class="l">${esc(lab)}</sp
 function pgFiltered(R){const F=UI.pg,q=String(F.q||'').trim();
 let L=R.filter(r=>(!F.cat||r.st.cat===F.cat)&&(!F.prep||r.prep)&&(!q||(r.st.name+' '+r.st.ruleText+' '+(r.st.note||'')+' '+(r.st.place||'')).includes(q)));
 return L.sort((a,b)=>a.from&&b.from?(a.from.localeCompare(b.from)||a.st.name.localeCompare(b.st.name,'ar')):a.from?-1:b.from?1:0)}
-function pgView(){const P=PG(),ed=can('edit'),R=pgRows(),S=pgStats(R),H=pgHijri(),dis=ed?'':'disabled',F=UI.pg,L=pgFiltered(R),T=pgToday();
-const run=R.filter(r=>r.run),nxt=R.filter(r=>r.from>T).sort((a,b)=>a.from.localeCompare(b.from))[0],prep=R.filter(r=>r.prep);
-const tiles=[['مجموع المحطات',S.n],['محطات مؤقّتة',S.temp],['نُفّذت بالكامل',S.done],['نُفّذت جزئيًا',S.partial],['نسبة الإنجاز الكامل',S.pct+'%'],['مضى موعدها دون تقرير',S.overdue,'warn'],['محطات مقيّمة',S.evald],['تحتاج تحضيرًا الآن',S.prep,'warn'],['ممتاز وجيد جدًا من المقيَّمة',S.top]];
-const inp=(PG_SEED.inputDefs||[]).map(d=>`<label class="pg-f"><span>${esc(d.n)}</span><input class="pg-in" ${dis} type="${d.t==='num'?'number':'date'}" data-chg="pgIn" data-k="${d.k}" value="${esc(P.inputs[d.k]||'')}"></label>`).join('');
+const PG_HM=['محرم','صفر','ربيع الأول','ربيع الثاني','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة'];
+const pgHT=()=>(PG().hij||[]).slice().sort((a,b)=>String(a.s).localeCompare(String(b.s)));
+function pgHijOf(iso){const T=pgHT();let i=-1;T.forEach((x,k)=>{if(x.s&&x.s<=iso)i=k});if(i<0)return null;const e=T[i],nx=T[i+1],day=Math.round((pdate(iso)-pdate(e.s))/864e5)+1;
+if(day<1||day>30||(nx&&iso>=nx.s))return null;return {y:e.y,m:e.m,d:day,src:e.src}}
+function pgHijri(){const P=PG(),now=new Date(),iso=pgToday(),o=pgHijOf(iso);let h='',src='';
+if(o){h=o.d+' '+PG_HM[o.m-1]+' '+o.y+' هـ';src=o.src==='min'?'مطابق لإعلان وزارة الشؤون الدينية والأوقاف':'تقديري — يُحدَّث عند إعلان وزارة الشؤون الدينية'}
+else{const d=new Date();d.setDate(d.getDate()+(+P.hijri||0));try{h=new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'long',year:'numeric'}).format(d).replace(/\s*هـ?$/,'')+' هـ'}catch(e){}src='تقويم أم القرى (تقديري) — أضف أشهرًا إلى جدول الوزارة لتعتمدها'}
+let g='';try{g=new Intl.DateTimeFormat('ar-DZ-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(now).replace(/^(\S+?)،? /,'$1، ')}catch(e){}
+return {g,h,src}}
+function pgOff(ctx){if(ctx.off)return ctx.off;const o={};ctx.off=o;
+const add=(f,t,why)=>{if(!f)return;let d=f;const e=t&&t>=f?t:f;for(let i=0;i<70&&d<=e;i++){if(!o[d])o[d]=why;d=calAdd(d,1)}};
+Object.values(ctx.by).filter(s=>s.hol).forEach(s=>{const r=pgDates(s,ctx,1,true);if(r&&r.from)add(r.from,r.to,s.name)});
+[['aut','عطلة الخريف'],['win','العطلة الشتوية'],['spr','عطلة الربيع']].forEach(([k,n])=>{const a=ctx.A[k];if(a&&a.f)add(a.f,a.t,n)});
+return o}
+function pgConf(st,from,to,ctx){if(!from||st.ev||st.hol||(st.calc&&st.calc.k==='self')||st.cat==='الرزنامة الوزارية')return '';
+const off=pgOff(ctx);const e=to||from;
+if(off[from])return 'يصادف: '+off[from];if(to&&off[e])return 'ينتهي في: '+off[e];
+if(!to&&pdate(from).getDay()===5)return 'يصادف يوم الجمعة';return ''}
+function pgView(){const P=PG(),ed=can('prog'),adm=can('admin'),R=pgRows(),R2=R.filter(r=>!r.ev),S=pgStats(R2),H=pgHijri(),F=UI.pg,L=pgFiltered(R),T=pgToday(),dis=ed?'':'disabled',disA=adm?'':'disabled';
+const run=R2.filter(r=>r.run),nxt=R2.filter(r=>r.from>T).sort((a,b)=>a.from.localeCompare(b.from))[0],prep=R2.filter(r=>r.prep),cfl=R.filter(r=>r.cf);
+const occ=R.filter(r=>r.st.cat==='الأعياد والمناسبات'&&r.from>=T).sort((a,b)=>a.from.localeCompare(b.from)).slice(0,4);
+const kp=[['مجموع المحطات',S.n],['محطات مؤقّتة',S.temp],['نُفّذت بالكامل',S.done],['نُفّذت جزئيًا',S.partial],['نسبة الإنجاز الكامل',S.pct+'%'],['مضى موعدها دون تقرير',S.overdue],['محطات مقيّمة',S.evald],['تحتاج تحضيرًا الآن',S.prep],['ممتاز وجيد جدًا من المقيَّمة',S.top]];
+const hb=(l,v,max,o)=>`<div class="r"><span class="lb">${esc(l)}</span><span class="tr"><i class="${o?'o':''}" style="width:${max?Math.round(v/max*100):0}%"></i></span><span class="vl">${v}</span></div>`;
+const inp=(PG_SEED.inputDefs||[]).map(d=>`<label>${esc(d.n)}<input class="in" ${disA} type="${d.t==='num'?'number':'date'}" data-chg="pgIn" data-k="${d.k}" value="${esc(P.inputs[d.k]||'')}"></label>`).join('');
 const cats=[...new Set([...(P.cats||[]),...P.stations.map(s=>s.cat)])].filter(Boolean);
-const row=r=>{const s=r.st;return `<tr class="${r.prep?'pgr-prep':r.overdue?'pgr-over':''}">
-<td class="pg-n"><b>${esc(s.name)}</b> ${ed?`<button class="pg-ico" data-act="pgEdit" data-id="${s.id}" title="تعديل المحطة">✎</button>`:''}<div class="pg-sub ${s.status?'pg-stx':''}">${esc(pgSt(s.status))}${s.quality?' · '+esc(s.quality):''}</div>
-<div class="pg-btns"><button class="pg-mini" data-act="pgReport" data-id="${s.id}">تقرير المحطة</button></div>
-<div class="pg-sub">التذكير قبل ${r.rem} يومًا${s.prepDone?' · ✓ جاهزة':''}</div><div class="pg-btns"><button class="pg-mini am" data-act="pgPrep" data-id="${s.id}">التحضير / التذكير</button></div></td>
-<td>${esc(s.ruleText||'')}</td>
-<td><input class="pg-in am" ${dis} data-chg="pgF" data-f="ruleMod" data-id="${s.id}" value="${esc(s.ruleMod||'')}" placeholder="اختياري"></td>
-<td><input class="pg-in am" ${dis} data-chg="pgF" data-f="exc" data-id="${s.id}" value="${esc(s.exc||'')}" placeholder="مثال: 10/09/2026" ${r.bad?'style="border-color:#b3261e"':''}></td>
-<td class="pg-d ${r.exc?'ex':''}">${r.from?esc(r.from)+(r.to?'<br>– '+esc(r.to):''):'<span class="pg-sub">غير مؤرَّخة</span>'}${r.bad?'<div class="pg-sub" style="color:#b3261e">تاريخ استثنائي غير صالح</div>':''}</td>
-<td>${esc(s.time||'')}</td><td>${esc(s.place||'')}</td><td class="pg-nt">${esc(s.note||'')}</td>
-<td><input class="pg-in am" ${dis} data-chg="pgF" data-f="reason" data-id="${s.id}" value="${esc(s.reason||'')}" placeholder="اختياري"></td></tr>`};
-return `<div class="pg">
-<div class="pg-hero"><h1>${esc(DB.meta.school||'المؤسسة')}</h1><p>${esc(P.subtitle||'')}</p>
-<div class="pg-date"><span>${esc(H.g)} | ${esc(H.h)}</span><label>ضبط الهجري <select class="pg-in" ${dis} data-chg="pgHij"><option value="0">دون تعديل</option>${[-2,-1,1,2].map(n=>`<option value="${n}" ${(+P.hijri)===n?'selected':''}>${n>0?'+':''}${n} يوم</option>`).join('')}</select></label></div>
-<small>التاريخ الهجري تقديري وفق تقويم أم القرى، ويمكن ضبطه حسب الإعلان المحلي.</small></div>
-<div class="pg-card"><div class="pg-top"><button class="pgb" data-act="pgYear">عرض الحصيلة السنوية</button><button class="pgb o" data-act="pgCsvReports">تصدير تقارير المحطات CSV</button></div>
-<h2>لوحة متابعة الإنجاز والتقييم (${esc(P.inputs.yr||'')}–${(+P.inputs.yr||0)+1})</h2>
-<div class="pg-tiles">${tiles.map(([l,v,w])=>`<div class="pg-tile"><b class="${w==='warn'?'w':''}">${v}</b><span>${l}</span></div>`).join('')}</div>
-<div class="pg-two"><div><h3>حالة تنفيذ المحطات</h3>${S.byS.slice(1).concat([S.byS[0]]).map(([l,v],i,a)=>pgBar(l,v,S.n,i===a.length-1)).join('')}</div>
-<div><h3>توزيع تقييمات جودة التنفيذ</h3>${S.byQ.map(([l,v])=>pgBar(l,v,S.evald||1,true)).join('')}</div></div>
-<p class="pg-fn">نسبة الإنجاز الكامل = المحطات المنفذة ÷ مجموع المحطات في الموسم. جودة الأداء تحسب فقط من التقارير التي تحمل تقييمًا صريحًا. مرور الموعد لا يعني أن المحطة نُفّذت.</p></div>
-<details class="pg-card" open><summary>المدخلات السنوية القابلة للتعديل</summary><p class="pg-note">المواعيد الأولية من المحادثة وليست تحققًا رسميًا. تُحفظ التعديلات في قاعدة بيانات المنصة وتُعاد منها حسابات كل المحطات تلقائيًا.</p><div class="pg-grid">${inp}</div></details>
-${ed?`<details class="pg-card" ${F.addOpen?'open':''}><summary>إضافة محطة مستجدة</summary><div class="pg-grid g4">
-<label class="pg-f"><span>اسم المحطة</span><input class="pg-in" id="pgN" placeholder="مثال: لقاء تربوي مع الأولياء"></label>
-<label class="pg-f"><span>الفترة أو التصنيف</span><select class="pg-in" id="pgC">${[...cats.filter(c=>c!=='محطات مستجدة'),'محطات مستجدة'].map(c=>`<option ${c==='محطات مستجدة'?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
-<label class="pg-f"><span>القاعدة الزمنية</span><input class="pg-in" id="pgR" placeholder="مثال: منتصف الشهر"></label>
-<label class="pg-f"><span>تاريخ البداية</span><input class="pg-in" id="pgF1" type="date"></label>
-<label class="pg-f"><span>تاريخ النهاية (إن امتدت المحطة)</span><input class="pg-in" id="pgF2" type="date"></label>
-<label class="pg-f"><span>التوقيت</span><input class="pg-in" id="pgTm" placeholder="مثال: 08:00–12:00"></label>
-<label class="pg-f"><span>المكان</span><input class="pg-in" id="pgPl" placeholder="مثال: فرع القصر"></label></div>
-<label class="pg-f w"><span>الملاحظات والتفاصيل التنظيمية</span><textarea class="pg-in" id="pgNt" rows="3" placeholder="الجهات المعنية، النقل، المستلزمات، كيفية التنفيذ…"></textarea></label>
-<div class="pg-top" style="justify-content:flex-start"><button class="pgb" data-act="pgAdd">إضافة المحطة</button><button class="pgb o" data-act="pgClear">إفراغ الحقول</button></div></details>`:''}
-<div class="pg-card"><div class="pg-bar2"><select class="pg-in" data-chg="pgFilter" data-f="cat"><option value="">الكل</option>${cats.map(c=>`<option ${F.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
-<input class="pg-in" data-chg="pgFilter" data-f="q" placeholder="البحث عن محطة" value="${esc(F.q||'')}">
-<label class="pg-ck"><input type="checkbox" data-chg="pgFilter" data-f="prep" ${F.prep?'checked':''}> تحتاج تحضيرًا</label>
-<button class="pgb" data-act="pgPrint">طباعة</button><button class="pgb" data-act="pgCsv">تصدير CSV</button>${ed?'<button class="pgb" data-act="pgReset">استعادة القيم الأولية</button>':''}</div>
-<p class="pg-note">اترك خانات التعديل فارغة لتطبيق القاعدة الأصلية آليًا. عند وجود ظرف استثنائي، اكتب القاعدة المعدّلة والموعد البديل وسبب التعديل. التعديل خاص بالموسم المختار ولا يغيّر مواعيد المحطات الأخرى. ترتب المحطات تلقائيًا حسب بداية الموعد المعتمد، وتظهر المحطات غير المؤرخة في النهاية. أدخل التاريخ الاستثنائي بصيغة يوم/شهر/سنة أو سنة-شهر-يوم.</p>
-<div class="pg-chips"><span class="c g">الجارية اليوم</span><span class="c b">الموعد القادم</span><span class="c a">يتطلب تحضيرًا مسبقًا</span><span class="pg-today">${esc(H.g)} | ${esc(H.h)}</span></div>
-<p class="pg-line">الجارية: ${run.length?run.map(r=>esc(r.st.name)).join('، '):'لا شيء'} | القادمة: ${nxt?esc(nxt.st.name)+' ('+esc(nxt.from)+')':'—'}</p>
-${prep.length?`<div class="pg-warn">محطات تحتاج تحضيرًا الآن (${prep.length}): ${prep.map(r=>esc(r.st.name)).join('، ')}</div>`:''}
-<p class="pg-cnt">${L.length} محطة معروضة</p><p class="pg-fn">عناوين الأعمدة ثابتة. اختر «التحضير / التذكير» لتعديل المهلة المقترحة أو إيقاف التنبيه بعد اكتمال التحضير، واختر «تقرير المحطة» لتوثيق الإنجاز.</p>
-<div class="pg-tw"><table class="pg-t"><thead><tr><th>المحطة</th><th>القاعدة الزمنية</th><th>القاعدة المعدّلة (اختياري)</th><th>الموعد الاستثنائي (اختياري)</th><th>الموعد المعتمد</th><th>التوقيت</th><th>المكان</th><th>الملاحظات التنظيمية قبل التنفيذ</th><th>سبب التعديل (اختياري)</th></tr></thead><tbody>${L.map(row).join('')||'<tr><td colspan="9" class="pg-sub" style="text-align:center;padding:20px">لا محطات مطابقة.</td></tr>'}</tbody></table></div></div></div>`}
+const HT=(P.hij||[]).map((x,i)=>({x,i})).sort((a,b)=>String(a.x.s).localeCompare(String(b.x.s)));
+const hrow=({x,i},k,a)=>{const nx=a[k+1],len=nx?Math.round((pdate(nx.x.s)-pdate(x.s))/864e5):'—';return `<tr><td><b>${PG_HM[x.m-1]||x.m}</b> ${x.y} هـ</td><td><input class="in" type="date" ${disA} data-chg="pgHT" data-f="s" data-i="${i}" value="${esc(x.s)}"></td><td class="num">${len}</td><td><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" style="width:auto" ${disA} data-chg="pgHT" data-f="src" data-i="${i}" ${x.src==='min'?'checked':''}> أعلنته الوزارة</label></td></tr>`};
+const row=r=>{const s=r.st;return `<tr class="${r.prep?'prep':r.overdue?'over':''}">
+<td style="min-width:210px"><b>${esc(s.name)}</b>${ed?` <button class="btn ghost sm" data-act="pgEdit" data-id="${s.id}" title="تعديل المحطة">✎</button>`:''}
+<div class="sub2 ${s.status?'stx':''}">${esc(pgSt(s.status))}${s.quality?' · '+esc(s.quality):''}</div>
+${s.ev?'':`<div class="toolbar" style="margin:6px 0 0"><button class="btn sm" data-act="pgReport" data-id="${s.id}">تقرير المحطة</button><button class="btn sm" data-act="pgPrep" data-id="${s.id}">التحضير / التذكير</button></div><div class="sub2">التذكير قبل ${r.rem} يومًا${s.prepDone?' · ✓ جاهزة':''}</div>`}</td>
+<td style="min-width:150px">${esc(s.ruleText||'')}</td>
+<td><input class="in am" ${dis} data-chg="pgF" data-f="ruleMod" data-id="${s.id}" value="${esc(s.ruleMod||'')}" placeholder="اختياري"></td>
+<td><input class="in am" ${dis} data-chg="pgF" data-f="exc" data-id="${s.id}" value="${esc(s.exc||'')}" placeholder="مثال: 10/09/2026" ${r.bad?'style="border-color:var(--bad)"':''}></td>
+<td class="dt ${r.exc?'ex':''}">${r.from?esc(r.from)+(r.to?'<br>– '+esc(r.to):''):'<span class="sub2">غير مؤرَّخة</span>'}${r.adj?'<div class="sub2">أُزيح عن يوم عطلة</div>':''}${r.bad?'<div class="cf">تاريخ استثنائي غير صالح</div>':''}${r.cf?`<div class="cf">⚠ ${esc(r.cf)}</div>`:''}</td>
+<td>${esc(s.time||'')}</td><td>${esc(s.place||'')}</td><td style="min-width:180px">${esc(s.note||'')}</td>
+<td><input class="in am" ${dis} data-chg="pgF" data-f="reason" data-id="${s.id}" value="${esc(s.reason||'')}" placeholder="اختياري"></td></tr>`};
+return `<div class="pagehead"><div><h1>الخطة والبرامج</h1><p class="sub" style="margin:0">${esc(P.subtitle||'')}</p></div>
+<div class="acts"><button class="btn" data-act="pgYear">📊 الحصيلة السنوية</button><button class="btn" data-act="pgCsvReports">⬇ تقارير المحطات</button><button class="btn" data-act="pgPrint">🖨 طباعة</button><button class="btn" data-act="pgCsv">⬇ CSV</button></div></div>
+<div class="card" style="margin-bottom:14px"><div style="display:flex;gap:10px 22px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+<div><div style="font-size:18px;font-weight:800">${esc(H.g)} <span style="color:var(--accent)">· ${esc(H.h)}</span></div><div class="sub" style="margin:2px 0 0">${esc(H.src)}</div></div>
+<div class="chips">${occ.map(r=>`<span class="pill ${r.st.hol?'warn':'info'}">${esc(r.st.name)} · ${esc(r.from)}</span>`).join('')}${ed?'':'<span class="pill">للاطلاع فقط</span>'}</div></div></div>
+<div class="grid g4" style="margin-bottom:14px">${kp.map(([l,v])=>`<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('')}</div>
+<div class="grid g2" style="margin-bottom:14px"><div class="card"><h3>حالة تنفيذ المحطات</h3><div class="hb">${S.byS.slice(1).concat([S.byS[0]]).map(([l,v],i,a)=>hb(l,v,S.n,i===a.length-1)).join('')}</div></div>
+<div class="card"><h3>توزيع تقييمات جودة التنفيذ</h3><div class="hb">${S.byQ.map(([l,v])=>hb(l,v,S.evald||1)).join('')}</div></div></div>
+<p class="sub" style="margin:-4px 0 14px">نسبة الإنجاز = المحطات المنفذة ÷ مجموع محطات الموسم (دون الأعياد والمناسبات). مرور الموعد لا يعني أن المحطة نُفّذت.</p>
+<details class="card" style="margin-bottom:14px"><summary style="cursor:pointer"><b>🗓 التواريخ المرجعية للرزنامة الوزارية</b> <span class="sub">— العطل والاختبارات؛ تُحسب منها كل المحطات تلقائيًا ${adm?'':'(يعدّلها المدير)'}</span></summary><div class="form" style="margin-top:12px">${inp}</div></details>
+<details class="card" style="margin-bottom:14px"><summary style="cursor:pointer"><b>🌙 التقويم الهجري — وزارة الشؤون الدينية والأوقاف</b> <span class="sub">— غرّة كل شهر؛ منها يُحسب التاريخ الهجري وتواريخ الأعياد ${adm?'':'(يعدّله المدير)'}</span></summary>
+<p class="sub" style="margin:10px 0">القيم الأولية تقديرية (أم القرى). عند إعلان الوزارة لغرّة شهر عدّل تاريخه وعلّم «أعلنته الوزارة»، فتتحدث الأعياد وكل المحطات المرتبطة بها آليًا.</p>
+<div class="tbl"><table><thead><tr><th>الشهر الهجري</th><th>غرّته (ميلادي)</th><th>عدد أيامه</th><th>المصدر</th></tr></thead><tbody>${HT.map(hrow).join('')}</tbody></table></div>
+${adm?'<div class="toolbar" style="margin:10px 0 0"><button class="btn" data-act="pgHAdd">+ إضافة الشهر التالي</button></div>':''}</details>
+${ed?`<details class="card" style="margin-bottom:14px" ${F.addOpen?'open':''}><summary style="cursor:pointer"><b>➕ إضافة محطة مستجدة</b></summary><div class="form" style="margin-top:12px">
+<label>اسم المحطة<input class="in" id="pgN" placeholder="مثال: لقاء تربوي مع الأولياء"></label>
+<label>الفترة أو التصنيف<select class="in" id="pgC">${[...cats.filter(c=>c!=='محطات مستجدة'),'محطات مستجدة'].map(c=>`<option ${c==='محطات مستجدة'?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
+<label>القاعدة الزمنية<input class="in" id="pgR" placeholder="مثال: منتصف الشهر"></label>
+<label>تاريخ البداية<input class="in" id="pgF1" type="date"></label>
+<label>تاريخ النهاية (إن امتدت)<input class="in" id="pgF2" type="date"></label>
+<label>التوقيت<input class="in" id="pgTm" placeholder="08:00–12:00"></label>
+<label>المكان<input class="in" id="pgPl" placeholder="فرع القصر"></label>
+<label class="w">الملاحظات والتفاصيل التنظيمية<textarea class="in" id="pgNt" rows="3"></textarea></label></div>
+<div class="toolbar" style="margin:10px 0 0"><button class="btn pri" data-act="pgAdd">إضافة المحطة</button><button class="btn" data-act="pgClear">إفراغ الحقول</button></div></details>`:''}
+<div class="card"><div class="toolbar"><select class="in" data-chg="pgFilter" data-f="cat"><option value="">كل الفئات</option>${cats.map(c=>`<option ${F.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
+<input class="in" type="search" data-chg="pgFilter" data-f="q" placeholder="البحث عن محطة" value="${esc(F.q||'')}">
+<label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" style="width:auto" data-chg="pgFilter" data-f="prep" ${F.prep?'checked':''}> تحتاج تحضيرًا</label>
+${adm?'<button class="btn bad sm" data-act="pgReset">استعادة القيم الأولية</button>':''}</div>
+<p class="sub" style="margin:0 0 8px">اترك خانات التعديل فارغة لتطبيق القاعدة الأصلية آليًا. عند وجود ظرف استثنائي اكتب الموعد البديل وسببه؛ وتتحرك المحطات المرتبطة به تلقائيًا. تُرتَّب المحطات حسب الموعد المعتمد.</p>
+<div class="ins" style="margin-bottom:10px"><div class="${run.length?'good':''}">الجارية: ${run.length?run.map(r=>esc(r.st.name)).join('، '):'لا شيء'} | القادمة: ${nxt?esc(nxt.st.name)+' ('+esc(nxt.from)+')':'—'}</div>
+${prep.length?`<div class="warn">محطات تحتاج تحضيرًا الآن (${prep.length}): ${prep.map(r=>esc(r.st.name)).join('، ')}</div>`:''}
+${cfl.length?`<div class="bad">تعارض مع الرزنامة (${cfl.length}): ${cfl.slice(0,6).map(r=>esc(r.st.name)+' ← '+esc(r.cf)).join('، ')}${cfl.length>6?' …':''}</div>`:''}</div>
+<p style="margin:0 0 6px"><b>${L.length}</b> محطة معروضة</p>
+<div class="tbl" style="max-height:70vh"><table class="pgt"><thead><tr><th>المحطة</th><th>القاعدة الزمنية</th><th>القاعدة المعدّلة</th><th>الموعد الاستثنائي</th><th>الموعد المعتمد</th><th>التوقيت</th><th>المكان</th><th>الملاحظات التنظيمية</th><th>سبب التعديل</th></tr></thead><tbody>${L.map(row).join('')||'<tr><td colspan="9" class="empty">لا محطات مطابقة.</td></tr>'}</tbody></table></div></div>`}
 const pgFind=id=>PG().stations.find(s=>s.id===id);
 const pgCsvEsc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
 function pgCsvOf(rows,head,fn){return '\ufeff'+[head,...rows.map(fn)].map(r=>r.map(pgCsvEsc).join(',')).join('\r\n')}
 Object.assign(EXT.act,{
 closeModal(){closeModal()},
-pgYear(){const R=pgRows(),P=PG(),cats=[...new Set(R.map(r=>r.st.cat))];
+pgYear(){const R=pgRows().filter(r=>!r.ev),P=PG(),cats=[...new Set(R.map(r=>r.st.cat))];
 modal(`<h3>الحصيلة السنوية — ${esc(P.inputs.yr||'')}–${(+P.inputs.yr||0)+1}</h3><div class="tbl" style="max-height:60vh;overflow:auto"><table><thead><tr><th>الفئة</th><th>المحطات</th>${PG_ST.map(x=>`<th>${x[1]}</th>`).join('')}<th>مقيّمة</th></tr></thead><tbody>${cats.map(c=>{const L=R.filter(r=>r.st.cat===c);return `<tr><td>${esc(c)}</td><td>${L.length}</td>${PG_ST.map(([k])=>`<td>${L.filter(r=>(r.st.status||'')===k).length}</td>`).join('')}<td>${L.filter(r=>r.st.quality).length}</td></tr>`}).join('')}</tbody></table></div><div class="toolbar" style="margin-top:12px"><button class="btn" data-act="closeModal">إغلاق</button></div>`)},
-pgReport(e){const s=pgFind(e.dataset.id);if(!s)return;const ed=can('edit');
+pgReport(e){const s=pgFind(e.dataset.id);if(!s)return;const ed=can('prog');
 modal(`<h3>تقرير المحطة</h3><p class="sub">${esc(s.name)}</p><div class="form">
 <label>الحالة<select class="in" id="pgrS" ${ed?'':'disabled'}>${PG_ST.map(([k,n])=>`<option value="${k}" ${(s.status||'')===k?'selected':''}>${n}</option>`).join('')}</select></label>
 <label>تقييم الجودة<select class="in" id="pgrQ" ${ed?'':'disabled'}><option value="">— بلا تقييم —</option>${PG_Q.map(q=>`<option ${s.quality===q?'selected':''}>${q}</option>`).join('')}</select></label>
@@ -3611,7 +3636,7 @@ modal(`<h3>تقرير المحطة</h3><p class="sub">${esc(s.name)}</p><div cla
 pgReportSave(e){const s=pgFind(e.dataset.id);if(!s)return;const v={status:$('#pgrS').value,quality:$('#pgrQ').value,execDate:$('#pgrD').value,report:$('#pgrT').value.trim()};
 if(v.quality&&!v.status)return toast('اختر حالة التنفيذ قبل التقييم','warn');closeModal();mutate('تقرير محطة',s.name,()=>Object.assign(s,v))},
 pgReportClear(e){const s=pgFind(e.dataset.id);if(!s)return;closeModal();mutate('مسح تقرير محطة',s.name,()=>{s.status='';s.quality='';s.execDate='';s.report=''})},
-pgPrep(e){const s=pgFind(e.dataset.id);if(!s)return;const ed=can('edit');
+pgPrep(e){const s=pgFind(e.dataset.id);if(!s)return;const ed=can('prog');
 modal(`<h3>التحضير والتذكير</h3><p class="sub">${esc(s.name)}</p><div class="form">
 <label>التذكير قبل الموعد بـ (يوم)<input class="in" type="number" min="0" max="120" id="pgpR" value="${+(s.remind??3)}" ${ed?'':'disabled'}></label>
 <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="pgpD" style="width:auto" ${s.prepDone?'checked':''} ${ed?'':'disabled'}> اكتمل التحضير (يوقف التنبيه)</label>
@@ -3622,6 +3647,7 @@ pgAdd(){const n=($('#pgN').value||'').trim();if(!n)return toast('اكتب اسم
 if(t&&f&&t<f)return toast('تاريخ النهاية قبل البداية','warn');
 const st={id:uid('x'),cat:$('#pgC').value||'محطات مستجدة',name:n,ruleText:($('#pgR').value||'').trim()||'تاريخ ثابت',calc:f?{k:'abs',from:f,to:t||''}:{k:'none'},time:($('#pgTm').value||'').trim(),place:($('#pgPl').value||'').trim(),note:($('#pgNt').value||'').trim(),remind:3};
 mutate('إضافة محطة',n,()=>{PG().stations.push(st)});toast('أُضيفت «'+n+'»')},
+pgHAdd(){const T=pgHT(),l=T[T.length-1];if(!l)return;let m=l.m+1,y=l.y;if(m>12){m=1;y++}mutate('إضافة شهر هجري',PG_HM[m-1]+' '+y,()=>{PG().hij.push({y,m,s:calAdd(l.s,30),src:'est'})})},
 pgClear(){['pgN','pgR','pgF1','pgF2','pgTm','pgPl','pgNt'].forEach(i=>{const x=$('#'+i);if(x)x.value=''})},
 pgEdit(e){const s=pgFind(e.dataset.id);if(!s)return;const P=PG();
 modal(`<h3>تعديل المحطة</h3><div class="form">
@@ -3635,7 +3661,7 @@ modal(`<h3>تعديل المحطة</h3><div class="form">
 <details style="margin-top:6px"><summary class="sub">أنواع القواعد المتاحة</summary><ul class="sub" dir="ltr" style="text-align:left;font-size:12px;margin:6px 0">${PG_KINDS.map(([k,t])=>`<li><code>${esc(t)}</code></li>`).join('')}</ul></details>
 <div class="toolbar" style="margin-top:12px"><button class="btn pri" data-act="pgEditSave" data-id="${s.id}">حفظ</button><button class="btn bad" data-act="pgDel" data-id="${s.id}">حذف المحطة</button><button class="btn" data-act="closeModal">إلغاء</button></div>`)},
 pgEditSave(e){const s=pgFind(e.dataset.id);if(!s)return;let calc;try{calc=JSON.parse($('#pgeJ').value||'{"k":"none"}')}catch(x){return toast('القاعدة الحسابية ليست JSON صالحًا','bad')}
-if(!calc||!['abs','fix','nth','next','rel','self','anc','none'].includes(calc.k))return toast('نوع القاعدة غير معروف','bad');
+if(!calc||!['abs','fix','nth','next','rel','self','anc','hij','none'].includes(calc.k))return toast('نوع القاعدة غير معروف','bad');
 const name=($('#pgeN').value||'').trim();if(!name)return toast('الاسم مطلوب','warn');
 const v={name,cat:($('#pgeC').value||'').trim()||'محطات مستجدة',ruleText:$('#pgeR').value.trim(),time:$('#pgeT').value.trim(),place:$('#pgeP').value.trim(),remind:Math.max(0,+$('#pgeM').value||0),note:$('#pgeNt').value.trim(),calc};
 closeModal();mutate('تعديل محطة',name,()=>{Object.assign(s,v);const P=PG();if(!P.cats.includes(v.cat))P.cats.push(v.cat)})},
@@ -3649,6 +3675,7 @@ pgCsvReports(){const L=pgRows().filter(r=>r.st.status||r.st.report||r.st.quality
 Object.assign(EXT.chg,{
 pgIn(e){const k=e.dataset.k;mutate('مدخل سنوي',k,()=>{PG().inputs[k]=e.value})},
 pgF(e){const s=pgFind(e.dataset.id);if(!s)return;const f=e.dataset.f;mutate('تعديل محطة',s.name,()=>{s[f]=e.value.trim()})},
+pgHT(e){const x=PG().hij[+e.dataset.i];if(!x)return;const f=e.dataset.f;mutate('جدول الأشهر الهجرية',PG_HM[x.m-1]+' '+x.y,()=>{if(f==='src')x.src=e.checked?'min':'est';else x.s=e.value})},
 pgHij(e){mutate('ضبط الهجري','',()=>{PG().hijri=+e.value||0})},
 pgFilter(e){const f=e.dataset.f;UI.pg[f]=f==='prep'?e.checked:e.value;render()}});
 ['pgPrint','pgCsv','pgYear','pgCsvReports','pgReport','pgPrep','pgTab'].forEach(k=>SAFE_ACT.add(k));SAFE_CHG.add('pgFilter');SAFE_ACT.add('closeModal');
@@ -3791,6 +3818,6 @@ else{$('#view').innerHTML='<div class="card" style="margin:12px"><b style="color
 Store.base=Store.dirty?null:JSON.stringify(DB);
 compute();if(!location.hash)location.hash='#/dashboard';render();if(ME.mustChange)setTimeout(()=>{toast('غيّر كلمة السر المؤقتة الآن','warn');accountModal()},500);
 setSync('ok',{gas:'متصل بـ Google Sheets',remote:'متصل بـ Google Sheets',local:'وضع محلي'}[Store.mode]);
-if(Store.dirty&&can('edit'))Store.flush(true);
+if(Store.dirty&&(can('edit')||can('exam')||can('prog')))Store.flush(true);
 }catch(err){const v=document.getElementById('view');v.innerHTML='<div class="card" style="margin:12px;color:var(--bad)"><b>تعذّر تشغيل المنصة</b><pre dir="ltr" style="white-space:pre-wrap">'+String(err&&err.stack||err).replace(/</g,'&lt;')+'</pre></div>'}}
 boot();

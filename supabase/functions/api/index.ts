@@ -13,7 +13,8 @@ const CORS = {
   "Access-Control-Allow-Headers": "content-type, authorization, apikey, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-const ROLES: Record<string, string> = { admin: "مدير", editor: "محرر", exams: "مسؤول الامتحانات", viewer: "مطّلع" };
+const ROLES: Record<string, string> = { admin: "مدير", editor: "محرر", exams: "مسؤول الامتحانات", quran: "مشرف القرآن الكريم", activities: "مسؤولة الأنشطة اللاصفية", viewer: "مطّلع" };
+const PROG_ROLES = ["quran", "activities"];   // يملآن «الخطة والبرامج» فقط
 const SESSION_MS = 6 * 3600 * 1000;
 const MAX_FAILS = 5, LOCK_MS = 10 * 60 * 1000;
 const MAX_LOG = 3000;
@@ -200,12 +201,12 @@ const api: Record<string, (...a: any[]) => Promise<any>> = {
     return { id, parts: 1, size: s.length };
   },
   async api_archiveList(token: string) {
-    await auth_(token, ["admin", "editor", "exams", "viewer"]);
+    await auth_(token, ["admin", "editor", "exams", "quran", "activities", "viewer"]);
     const rows = await must(sb.from("app_archives").select("id,label,created_at,created_by,size").order("created_at", { ascending: false }));
     return rows.map((r: any) => ({ id: r.id, label: r.label, at: new Date(r.created_at).getTime(), by: r.created_by, size: r.size }));
   },
   async api_archiveGet(token: string, id: string) {
-    await auth_(token, ["admin", "editor", "exams", "viewer"]);
+    await auth_(token, ["admin", "editor", "exams", "quran", "activities", "viewer"]);
     const { data } = await sb.from("app_archives").select("payload").eq("id", String(id)).maybeSingle();
     if (!data) fail("الأرشيف غير موجود");
     return data!.payload;
@@ -227,13 +228,13 @@ const api: Record<string, (...a: any[]) => Promise<any>> = {
     const me = await auth_(token);
     const s = await getState();
     let data = s.data;
-    if (data && me.role === "viewer") {
+    if (data && (me.role === "viewer" || PROG_ROLES.includes(me.role))) {
       data = { ...data, teachers: (data.teachers || []).map((t: any) => ({ ...t, phone: "", email: "", regNo: "" })) };
     }
     return JSON.stringify(data ? { empty: false, version: s.version, data } : { empty: true, version: s.version });
   },
   async api_saveData(token: string, payload: string, baseVersion: number, force: boolean) {
-    const me = await auth_(token, ["admin", "editor", "exams"]);
+    const me = await auth_(token, ["admin", "editor", "exams", "quran", "activities"]);
     const st = await getState();
     if (!force && Number(baseVersion) !== st.version) return { ok: false, conflict: true, version: st.version };
     let d = JSON.parse(payload);
@@ -241,8 +242,15 @@ const api: Record<string, (...a: any[]) => Promise<any>> = {
       if (!st.data) fail("ليست لديك صلاحية: لم تُهيَّأ البيانات بعد");
       const sd = st.data;
       d = { meta: sd.meta, teachers: sd.teachers, levels: sd.levels, attachments: sd.attachments, exams: d.exams, qx: d.qx, plan: sd.plan, prog: sd.prog, env: d.env, extra: sd.extra, log: d.log };
+    } else if (PROG_ROLES.includes(me.role)) {
+      // مشرف القرآن / مسؤولة الأنشطة: يحفظان محطات الخطة والبرامج فقط، أما التواريخ المرجعية والتقويم الهجري فللمدير
+      if (!st.data) fail("ليست لديك صلاحية: لم تُهيَّأ البيانات بعد");
+      const sd = st.data, pp = d.prog || {};
+      const prog = sd.prog ? { ...pp, inputs: sd.prog.inputs, hij: sd.prog.hij, hijri: sd.prog.hijri } : pp;
+      d = { ...sd, prog, log: d.log };
     } else if (me.role !== "admin") {
       d.meta = (st.data && st.data.meta) || {};
+      d.prog = st.data ? st.data.prog : d.prog;   // المحرّر لا يعدّل الخطة والبرامج
     }
     // السجل: اسم المستخدم للمدخلات الجديدة، مع الاقتصار على آخر MAX_LOG
     const lastT = ((st.data && st.data.log) || []).reduce((m: number, e: any) => Math.max(m, new Date(e.t).getTime() || 0), 0);
