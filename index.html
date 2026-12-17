@@ -355,6 +355,8 @@ details.card>summary::-webkit-details-marker{display:none}
 .i3s [stroke="#fff"]{stroke:#fff}
 .htile .ic,.pgtile .ic{width:84px;height:80px;font-size:0}
 
+.backbar{position:sticky;top:0;z-index:20;padding:6px 0;margin-bottom:6px}.backbar .btn{text-decoration:none;color:var(--text);background:var(--card,var(--bg));box-shadow:0 2px 10px rgba(0,0,0,.25)}.ttc{cursor:pointer;outline:1px dashed var(--accent,#4a90e2)}
+
 </style>
 <script>
 /* تشخيص مبكر: يعمل حتى لو فشل السكربت الرئيسي في التحليل */
@@ -3058,7 +3060,7 @@ if(!T||!T.imported)return `<div class="card"><p>لم يُستورد البرنا
 const secs=DB.levels.flatMap(l=>l.sections.filter(s=>T.classes[s.id]).map(s=>({l,s}))),cur=secs.find(x=>x.s.id===UI.pl.tsec)||secs[0],sl=qslots();
 return `<div class="card"><div class="toolbar"><button class="btn pri" data-act="ttImp">📥 تحديث من ملفين جديدين</button><span class="sub">آخر استيراد: ${esc(fdt(T.imported))} · ${secs.length} قسم</span></div>
 ${cur?`<select class="in" data-chg="plTSec" style="min-width:300px">${secs.map(x=>`<option value="${x.s.id}" ${x===cur?'selected':''}>${esc(x.l.name+' '+x.s.name+(x.s.branch?' ('+x.s.branch+')':''))}</option>`).join('')}</select>
-<div style="overflow:auto;margin-top:8px"><table class="wkt" style="max-width:none"><thead><tr><th></th>${sl.map((x,i)=>`<th>${i+1}<div class="sub">${hhmm(x.s)}–${hhmm(x.e)}</div></th>`).join('')}</tr></thead><tbody>${QX_DAYS.map((d,di)=>`<tr><th>${d}</th>${sl.map(x=>{const c=T.classes[cur.s.id][di+'|'+x.s];return `<td>${c?`${esc(c.s)}<div class="sub">${c.t.map(t=>esc(tName(t))).join(' / ')}</div>`:''}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`:''}</div>`}
+<div style="overflow:auto;margin-top:8px"><table class="wkt" style="max-width:none"><thead><tr><th></th>${sl.map((x,i)=>`<th>${i+1}<div class="sub">${hhmm(x.s)}–${hhmm(x.e)}</div></th>`).join('')}</tr></thead><tbody>${QX_DAYS.map((d,di)=>`<tr><th>${d}</th>${sl.map(x=>{const c=T.classes[cur.s.id][di+'|'+x.s];return `<td${UI.pl.ttEd&&can('edit')?` class="ttc" data-act="ttCell" data-d="${di}" data-s="${x.s}" title="اضغط للتعديل"`:''}>${c?`${esc(c.s)}<div class="sub">${c.t.map(t=>esc(tName(t))).join(' / ')}</div>`:''}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`:''}</div>`}
 function plFromTT(){const T=PL().tt;if(!T||!T.imported)return toast('استورد البرنامج الأسبوعي الرسمي أولاً','warn');
 const Ls=plFirstLevels();if(!Ls.length)return toast('اختر المستويات أولاً','warn');let n=0;
 mutate('ملء برنامج الأسبوع الأول من الرسمي','',()=>{Ls.forEach(l=>l.sections.forEach(s=>{const src=T.classes[s.id];if(!src)return;const g={};
@@ -3994,7 +3996,7 @@ ${s.ev?'':`<div class="toolbar" style="margin:6px 0 0"><button class="btn sm" da
 <td>${esc(s.time||'')}</td><td>${esc(s.place||'')}</td><td style="min-width:180px">${esc(s.note||'')}</td>
 <td><input class="in am" ${dis} data-chg="pgF" data-f="reason" data-id="${s.id}" value="${esc(s.reason||'')}" placeholder="اختياري"></td></tr>`};
 return `<div class="pagehead"><div><h1>الخطة والبرامج</h1><p class="sub" style="margin:0">${esc(P.subtitle||'')}</p></div>
-<div class="acts"><button class="btn" data-act="pgYear">📊 الحصيلة السنوية</button><button class="btn" data-act="pgCsvReports">⬇ تقارير المحطات</button><button class="btn" data-act="pgPrint">🖨 طباعة</button><button class="btn" data-act="pgCsv">⬇ CSV</button></div></div>
+<div class="acts"><button class="btn" data-act="pgYear">📊 الحصيلة السنوية</button><button class="btn" data-act="pgCsvReports">⬇ تقارير المحطات</button><button class="btn" data-act="pgPrint">🖨 طباعة / PDF</button><button class="btn" data-act="pgXlsx">⬇ Excel</button><button class="btn" data-act="pgCsv">⬇ CSV</button></div></div>
 <div class="card" style="margin-bottom:14px"><div style="display:flex;gap:10px 22px;flex-wrap:wrap;align-items:center;justify-content:space-between">
 <div><div style="font-size:18px;font-weight:800">${esc(H.g)} <span style="color:var(--accent)">· ${esc(H.h)}</span></div><div class="sub" style="margin:2px 0 0">${esc(H.src)}</div></div>
 <div class="chips">${occ.map(r=>`<span class="pill ${r.st.hol?'warn':'info'}">${esc(r.st.name)} · ${esc(r.from)}</span>`).join('')}${ed?'':'<span class="pill">للاطلاع فقط</span>'}</div></div></div>
@@ -4322,6 +4324,37 @@ setSync('ok',{gas:'متصل بـ Google Sheets',remote:'متصل بـ Google She
 if(Store.dirty&&(can('edit')||can('exam')||can('prog')))Store.flush(true);
 }catch(err){const v=document.getElementById('view');v.innerHTML='<div class="card" style="margin:12px;color:var(--bad)"><b>تعذّر تشغيل المنصة</b><pre dir="ltr" style="white-space:pre-wrap">'+String(err&&err.stack||err).replace(/</g,'&lt;')+'</pre></div>'}}
 boot();
+/* ===== تصدير/طباعة/تعديل البرنامج الأسبوعي + Excel للخطة + زر الرئيسية ===== */
+(function(){
+const ttSecs=()=>{const T=PL().tt;if(!T||!T.imported)return[];return DB.levels.flatMap(l=>l.sections.filter(s=>T.classes[s.id]).map(s=>({l,s})))};
+const ttName=x=>x.l.name+' '+x.s.name+(x.s.branch?' ('+x.s.branch+')':'');
+const ttCur=()=>{const L=ttSecs();return L.find(x=>x.s.id===UI.pl.tsec)||L[0]};
+const ttCellTxt=(T,sid,di,st)=>{const c=T.classes[sid][di+'|'+st];return c?c.s+(c.t&&c.t.length?' — '+c.t.map(t=>tName(t)).join(' / '):''):''};
+function ttRows(list){const T=PL().tt,sl=qslots(),rows=[['القسم','اليوم','الحصة','التوقيت','المادة','الأساتذة']];
+list.forEach(x=>QX_DAYS.forEach((d,di)=>sl.forEach((q,i)=>{const c=T.classes[x.s.id][di+'|'+q.s];if(c)rows.push([ttName(x),d,i+1,hhmm(q.s)+'–'+hhmm(q.e),c.s,(c.t||[]).map(t=>tName(t)).join(' / ')])})));return rows}
+function ttTable(x){const T=PL().tt,sl=qslots();
+return `<h3 style="margin:12px 0 4px">${esc(ttName(x))}</h3><table class="gt"><thead><tr><th></th>${sl.map((q,i)=>`<th>${i+1}<br><small>${hhmm(q.s)}–${hhmm(q.e)}</small></th>`).join('')}</tr></thead><tbody>${QX_DAYS.map((d,di)=>`<tr><th>${d}</th>${sl.map(q=>`<td>${esc(ttCellTxt(T,x.s.id,di,q.s))}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
+const pick=all=>all?ttSecs():[ttCur()].filter(Boolean);
+Object.assign(ACT,{
+ttXlsx(e){const L=pick(e.dataset.all==='1');if(!L.length)return toast('لا برنامج مستورد','warn');exportRows(ttRows(L),'البرنامج_الأسبوعي'+(L.length===1?'_'+ttName(L[0]).replace(/\s+/g,'_'):''),'xlsx',{title:'البرنامج الأسبوعي'+(L.length===1?' — '+ttName(L[0]):'')})},
+ttPrint(e){const L=pick(e.dataset.all==='1');if(!L.length)return toast('لا برنامج مستورد','warn');printHTML('البرنامج الأسبوعي'+(L.length===1?' — '+ttName(L[0]):''),L.map(ttTable).join(''),{orient:'landscape'});toast('في نافذة الطباعة اختر «حفظ بصيغة PDF» لتصدير ملف PDF')},
+ttEdit(){UI.pl.ttEd=!UI.pl.ttEd;render()},
+async ttCell(e){const x=ttCur(),T=PL().tt;if(!x)return;const k=e.dataset.d+'|'+e.dataset.s,c=T.classes[x.s.id][k];
+const v=await promptDlg('تعديل الحصة — '+QX_DAYS[+e.dataset.d],'المادة (اتركها فارغة لحذف الحصة)',c?c.s:'');if(v==null)return;
+mutate('تعديل البرنامج الأسبوعي',ttName(x)+' · '+QX_DAYS[+e.dataset.d],()=>{const t=PL().tt;if(!v.trim())delete t.classes[x.s.id][k];else t.classes[x.s.id][k]={s:v.trim(),t:c?c.t||[]:[]}})},
+pgXlsx(){const L=pgFiltered(pgRows());exportRows([['المحطة','الفئة','القاعدة الزمنية','القاعدة المعدّلة','الموعد الاستثنائي','من','إلى','التوقيت','المكان','الملاحظات','سبب التعديل','الحالة','التقييم'],...L.map(r=>[r.st.name,r.st.cat,r.st.ruleText,r.st.ruleMod,r.st.exc,r.from,r.to,r.st.time,r.st.place,r.st.note,r.st.reason,pgSt(r.st.status),r.st.quality||''])],'الخطة_السنوية_والبرنامج','xlsx',{title:'الخطة السنوية والبرنامج'})}
+});
+['ttXlsx','ttPrint','pgXlsx'].forEach(k=>SAFE_ACT.add(k));SAFE_ACT.add('ttEdit');
+const p0=plTTView;
+plTTView=function(){let h=p0();const T=PL().tt;if(!T||!T.imported)return h;
+const ed=can('edit');
+const bar=`<div class="card"><div class="toolbar"><b>التصدير والطباعة:</b><button class="btn" data-act="ttXlsx">⬇ Excel (القسم)</button><button class="btn" data-act="ttXlsx" data-all="1">⬇ Excel (كل الأقسام)</button><button class="btn" data-act="ttPrint">🖨 طباعة / PDF (القسم)</button><button class="btn" data-act="ttPrint" data-all="1">🖨 طباعة / PDF (الكل)</button>${ed?`<button class="btn ${UI.pl.ttEd?'pri':''}" data-act="ttEdit">${UI.pl.ttEd?'✔ إنهاء التعديل':'✎ تعديل الحصص'}</button>`:''}</div>${UI.pl.ttEd&&ed?'<p class="sub" style="margin:6px 0 0">اضغط أي خانة في الجدول لتعديل مادتها.</p>':''}</div>`;
+return bar+h};
+const r0=render;
+render=function(){r0();try{const v=document.getElementById('view');if(!v||UI.route==='home')return;if(v.querySelector('.backbar'))return;
+v.insertAdjacentHTML('afterbegin','<div class="backbar"><a class="btn" href="#/home">🏠 العودة إلى الصفحة الرئيسية</a></div>')}catch(e){}};
+})();
+
 </script>
 </body>
 </html>

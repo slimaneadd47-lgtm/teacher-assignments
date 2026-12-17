@@ -71,3 +71,5 @@ details.card>summary::-webkit-details-marker{display:none}
 .i3s rect.k:not([fill="none"]){fill:hsl(var(--h,210) 75% 45%)}
 .i3s [stroke="#fff"]{stroke:#fff}
 .htile .ic,.pgtile .ic{width:84px;height:80px;font-size:0}
+
+.backbar{position:sticky;top:0;z-index:20;padding:6px 0;margin-bottom:6px}.backbar .btn{text-decoration:none;color:var(--text);background:var(--card,var(--bg));box-shadow:0 2px 10px rgba(0,0,0,.25)}.ttc{cursor:pointer;outline:1px dashed var(--accent,#4a90e2)}
