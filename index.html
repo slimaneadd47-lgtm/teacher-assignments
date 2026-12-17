@@ -357,6 +357,32 @@ details.card>summary::-webkit-details-marker{display:none}
 
 .backbar{position:sticky;top:0;z-index:20;padding:6px 0;margin-bottom:6px}.backbar .btn{text-decoration:none;color:var(--text);background:var(--card,var(--bg));box-shadow:0 2px 10px rgba(0,0,0,.25)}.ttc{cursor:pointer;outline:1px dashed var(--accent,#4a90e2)}
 
+/* ===== ألوان زاهية مريحة (الوضع الفاتح الافتراضي) ===== */
+:root{--bg:#eef6ff;--surface:#ffffff;--surface-2:#f6faff;--line:#d9e8fb;--line-2:#bcd5f5;--text:#16324f;--text-2:#44627f;--muted:#7a94ae;
+--accent:#2d7ff9;--accent-2:#e3f0ff;--accent-ink:#fff;--good:#10b981;--good-bg:#d9f7ec;--warn:#f59e0b;--warn-bg:#fff2d3;--bad:#f0506e;--bad-bg:#ffe3e9;--info-bg:#e3f0ff;
+--shadow:0 2px 4px rgba(45,127,249,.06),0 10px 26px rgba(45,127,249,.10)}
+:root:not([data-theme="dark"]) body{background:radial-gradient(1100px 520px at 85% -8%,#d6f5ff 0,transparent 60%),radial-gradient(900px 500px at 0% 0%,#ffe9f3 0,transparent 55%),var(--bg)}
+:root[data-theme="dark"]{--bg:#12203a;--surface:#1b2f52;--surface-2:#213762;--line:#2d4777;--line-2:#3a5a93;--text:#eef4ff;--text-2:#c5d6f2;--muted:#93aad0;--accent:#6fb0ff;--accent-2:#244274;--info-bg:#244274}
+:root:not([data-theme="dark"]) .htile,:root:not([data-theme="dark"]) .pgtile{background:linear-gradient(165deg,hsl(var(--h) 100% 96%),#fff 70%);border-color:hsl(var(--h) 80% 86%)}
+:root:not([data-theme="dark"]) .htile:hover{border-color:hsl(var(--h) 85% 60%);box-shadow:0 12px 28px hsl(var(--h) 90% 60% / .28)}
+:root:not([data-theme="dark"]) .hsec{background:rgba(255,255,255,.65);border-color:#d6e6fb}
+:root:not([data-theme="dark"]) .hsec h3{color:#2d7ff9}
+:root:not([data-theme="dark"]) .htile .ic::before,:root:not([data-theme="dark"]) .pgtile .ic::before{background:radial-gradient(circle,hsl(var(--h) 100% 70% / .55),transparent 70%)}
+.btn.pri{background:linear-gradient(135deg,#2d7ff9,#18c1d9);border-color:transparent;color:#fff}
+/* أيقونات حيوية */
+.i3d{fill:hsl(calc(var(--h,210) + 20) 80% 34%)}
+.i3{animation:i3bob 2.6s ease-in-out infinite;transform-origin:50% 90%}
+.htile:nth-child(2n) .i3,.pgtile:nth-child(2n) .i3{animation-delay:-.9s}.htile:nth-child(3n) .i3{animation-delay:-1.7s}
+.i3sp{fill:#fff7b0;filter:drop-shadow(0 0 3px #ffd84a);transform-box:fill-box;transform-origin:center;animation:i3tw 1.8s ease-in-out infinite}
+.i3sp.b{animation-delay:-.9s}
+@keyframes i3bob{0%,100%{transform:translateY(0) scale(1,1)}45%{transform:translateY(-6px) scale(.97,1.04)}60%{transform:translateY(0) scale(1.04,.96)}}
+@keyframes i3tw{0%,100%{opacity:.15;transform:scale(.4) rotate(0)}50%{opacity:1;transform:scale(1.1) rotate(25deg)}}
+.htile:hover .i3,.pgtile:hover .i3{animation:i3wig .6s ease-in-out infinite}
+@keyframes i3wig{0%,100%{transform:rotate(-7deg) scale(1.1)}50%{transform:rotate(7deg) scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.i3,.i3sp{animation:none!important}}
+.savebar{position:sticky;bottom:0;z-index:20;display:flex;justify-content:flex-start;padding:10px 0;margin-top:14px;background:linear-gradient(to top,var(--bg) 60%,transparent)}
+.savebar .btn{padding:10px 22px;font-weight:800;box-shadow:0 6px 18px rgba(45,127,249,.35)}
+
 </style>
 <script>
 /* تشخيص مبكر: يعمل حتى لو فشل السكربت الرئيسي في التحليل */
@@ -4064,8 +4090,7 @@ modal(`<h3>تعديل المحطة</h3><div class="form">
 <label>التوقيت<input class="in" id="pgeT" value="${esc(s.time||'')}"></label><label>المكان<input class="in" id="pgeP" value="${esc(s.place||'')}"></label>
 <label>التذكير قبل (يوم)<input class="in" type="number" id="pgeM" value="${+(s.remind??3)}"></label>
 <label class="w">الملاحظات التنظيمية<textarea class="in" id="pgeNt" rows="2">${esc(s.note||'')}</textarea></label>
-<label class="w">القاعدة الحسابية (JSON) — هي التي تحسب الموعد تلقائيًا من المدخلات<textarea class="in" id="pgeJ" dir="ltr" rows="3" style="font-family:monospace">${esc(JSON.stringify(s.calc||{k:'none'}))}</textarea></label></div>
-<details style="margin-top:6px"><summary class="sub">أنواع القواعد المتاحة</summary><ul class="sub" dir="ltr" style="text-align:left;font-size:12px;margin:6px 0">${PG_KINDS.map(([k,t])=>`<li><code>${esc(t)}</code></li>`).join('')}</ul></details>
+<textarea id="pgeJ" hidden>${esc(JSON.stringify(s.calc||{k:'none'}))}</textarea></div>
 <div class="toolbar" style="margin-top:12px"><button class="btn pri" data-act="pgEditSave" data-id="${s.id}">حفظ</button><button class="btn bad" data-act="pgDel" data-id="${s.id}">حذف المحطة</button><button class="btn" data-act="closeModal">إلغاء</button></div>`)},
 pgEditSave(e){const s=pgFind(e.dataset.id);if(!s)return;let calc;try{calc=JSON.parse($('#pgeJ').value||'{"k":"none"}')}catch(x){return toast('القاعدة الحسابية ليست JSON صالحًا','bad')}
 if(!calc||!['abs','fix','nth','next','rel','self','anc','hij','none'].includes(calc.k))return toast('نوع القاعدة غير معروف','bad');
@@ -4175,7 +4200,7 @@ if(L){const im=new Image();im.onload=()=>go(im);im.onerror=()=>go(null);im.src=L
 /* ===== الصفحة الرئيسية: بطاقات مجمّعة بدل الشريط الجانبي ===== */
 const HOME_SUB={dashboard:'ملخص الوضع والتنبيهات',assign:'إسناد المواد للأقسام',teachers:'ملفات الأساتذة وأنصبتهم',lists:'قوائم جاهزة للطباعة',extra:'الحصص الإضافية والحصيلة',sections:'الأقسام ومسؤولوها',exams:'جداول الامتحانات والمراقبة',qx:'برنامج امتحان القرآن',plan:'محطات الموسم والرزنامة',tt:'الجدول الأسبوعي',env:'أظرفة الامتحانات',search:'بحث متعدد المعايير',stats:'قراءات وإحصائيات',checks:'فحص الجودة والتعارضات',reports:'وثائق جاهزة وتصدير',log:'سجل التعديلات',users:'الحسابات والأدوار',settings:'المؤسسة والنسخ الاحتياطي'};
 const IC3G={"dashboard": "<rect x=\"19\" y=\"32\" width=\"7\" height=\"12\" rx=\"2\"/><rect x=\"29\" y=\"23\" width=\"7\" height=\"21\" rx=\"2\"/><rect x=\"39\" y=\"16\" width=\"7\" height=\"28\" rx=\"2\"/>", "dash": "<rect x=\"19\" y=\"32\" width=\"7\" height=\"12\" rx=\"2\"/><rect x=\"29\" y=\"23\" width=\"7\" height=\"21\" rx=\"2\"/><rect x=\"39\" y=\"16\" width=\"7\" height=\"28\" rx=\"2\"/>", "assign": "<path d=\"M22 17h20a3 3 0 013 3v24a3 3 0 01-3 3H22a3 3 0 01-3-3V20a3 3 0 013-3z\"/><path class=\"k\" d=\"M24 30l5 5 10-11\" fill=\"none\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "teachers": "<circle cx=\"32\" cy=\"23\" r=\"8\"/><path d=\"M17 46c0-9 7-14 15-14s15 5 15 14z\"/>", "lists": "<rect x=\"18\" y=\"19\" width=\"5\" height=\"5\" rx=\"1.5\"/><rect x=\"27\" y=\"20\" width=\"19\" height=\"3.5\" rx=\"1.7\"/><rect x=\"18\" y=\"30\" width=\"5\" height=\"5\" rx=\"1.5\"/><rect x=\"27\" y=\"31\" width=\"19\" height=\"3.5\" rx=\"1.7\"/><rect x=\"18\" y=\"41\" width=\"5\" height=\"5\" rx=\"1.5\"/><rect x=\"27\" y=\"42\" width=\"19\" height=\"3.5\" rx=\"1.7\"/>", "extra": "<circle cx=\"32\" cy=\"32\" r=\"14\"/><path class=\"k\" d=\"M32 24v9l6 4\" fill=\"none\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "sections": "<rect x=\"18\" y=\"18\" width=\"12\" height=\"12\" rx=\"3\"/><rect x=\"34\" y=\"18\" width=\"12\" height=\"12\" rx=\"3\"/><rect x=\"18\" y=\"34\" width=\"12\" height=\"12\" rx=\"3\"/><rect x=\"34\" y=\"34\" width=\"12\" height=\"12\" rx=\"3\"/>", "exams": "<path d=\"M22 15h14l9 9v21a3 3 0 01-3 3H22a3 3 0 01-3-3V18a3 3 0 013-3z\"/><path class=\"k\" d=\"M25 30h15M25 37h15\" stroke-width=\"3.5\" stroke-linecap=\"round\"/>", "qx": "<path d=\"M32 22c-4-3-9-4-14-3v24c5-1 10 0 14 3 4-3 9-4 14-3V19c-5-1-10 0-14 3z\"/><path class=\"k\" d=\"M32 23v22\" stroke-width=\"2.5\"/>", "plan": "<rect x=\"17\" y=\"20\" width=\"30\" height=\"27\" rx=\"5\"/><rect class=\"k\" x=\"17\" y=\"20\" width=\"30\" height=\"8\" rx=\"4\" opacity=\".55\"/><rect x=\"23\" y=\"14\" width=\"4\" height=\"10\" rx=\"2\"/><rect x=\"37\" y=\"14\" width=\"4\" height=\"10\" rx=\"2\"/><rect class=\"k\" x=\"23\" y=\"33\" width=\"6\" height=\"5\" rx=\"1.5\"/><rect class=\"k\" x=\"33\" y=\"33\" width=\"6\" height=\"5\" rx=\"1.5\"/>", "tt": "<rect x=\"17\" y=\"18\" width=\"30\" height=\"28\" rx=\"4\"/><path class=\"k\" d=\"M17 27h30M27 27v19M37 27v19\" fill=\"none\" stroke-width=\"2.6\"/>", "env": "<rect x=\"16\" y=\"21\" width=\"32\" height=\"23\" rx=\"4\"/><path class=\"k\" d=\"M17 24l15 11 15-11\" fill=\"none\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "search": "<circle cx=\"29\" cy=\"29\" r=\"10\" fill=\"none\" stroke=\"#fff\" stroke-width=\"5\"/><path d=\"M37 37l9 9\" stroke=\"#fff\" stroke-width=\"6\" stroke-linecap=\"round\"/>", "stats": "<path d=\"M32 18a14 14 0 1014 14H32z\"/><path d=\"M35 15a14 14 0 0114 14H35z\" opacity=\".75\"/>", "checks": "<circle cx=\"32\" cy=\"32\" r=\"15\"/><path class=\"k\" d=\"M25 32l5 5 10-11\" fill=\"none\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "reports": "<path d=\"M23 15h14l8 8v22a3 3 0 01-3 3H23a3 3 0 01-3-3V18a3 3 0 013-3z\"/><path class=\"k\" d=\"M26 36h14M26 42h9\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><path class=\"k\" d=\"M26 29h6\" stroke-width=\"3.5\" stroke-linecap=\"round\"/>", "log": "<circle cx=\"32\" cy=\"32\" r=\"15\"/><path class=\"k\" d=\"M32 23v10l-6 5\" fill=\"none\" stroke-width=\"3.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "users": "<circle cx=\"25\" cy=\"25\" r=\"6\"/><circle cx=\"40\" cy=\"27\" r=\"5\"/><path d=\"M14 46c0-8 5-12 11-12s11 4 11 12zM34 46c0-5 2-8 6-9 5 0 9 3 9 9z\"/>", "settings": "<circle cx=\"32\" cy=\"32\" r=\"8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"5\"/><path d=\"M32 14v6M32 44v6M14 32h6M44 32h6M19 19l4 4M41 41l4 4M45 19l-4 4M23 41l-4 4\" stroke=\"#fff\" stroke-width=\"4.5\" stroke-linecap=\"round\"/>", "st": "<rect x=\"19\" y=\"16\" width=\"26\" height=\"32\" rx=\"4\"/><path class=\"k\" d=\"M25 25h14M25 32h14M25 39h9\" stroke-width=\"3.2\" stroke-linecap=\"round\"/>", "an": "<path d=\"M32 15l6 11 12 2-9 9 2 12-11-6-11 6 2-12-9-9 12-2z\" transform=\"translate(0 1) scale(.95) translate(1.6 1.6)\"/>", "in": "<rect x=\"17\" y=\"20\" width=\"30\" height=\"27\" rx=\"5\"/><rect x=\"23\" y=\"14\" width=\"4\" height=\"10\" rx=\"2\"/><rect x=\"37\" y=\"14\" width=\"4\" height=\"10\" rx=\"2\"/><path class=\"k\" d=\"M23 33h18M23 40h10\" stroke-width=\"3.2\" stroke-linecap=\"round\"/>", "add": "<path d=\"M32 18v28M18 32h28\" stroke=\"#fff\" stroke-width=\"7\" stroke-linecap=\"round\"/>", "_": "<circle cx=\"32\" cy=\"32\" r=\"12\"/>"};
-function ic3(k){return `<svg class="i3" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="i3g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect class="i3d" x="7" y="11" width="50" height="50" rx="15"/><rect class="i3b" x="7" y="6" width="50" height="50" rx="15"/><path d="M12 24c0-9 6-14 15-14h10c9 0 15 5 15 14-9 5-31 5-40 0z" fill="url(#i3g)" opacity=".55"/><g class="i3f" transform="translate(0 -3)"><g class="i3s">${IC3G[k]||IC3G._}</g></g></svg>`}
+let IC3N=0;function ic3(k){const n=++IC3N;return `<svg class="i3" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="ig${n}" x1="0" y1="0" x2="0.8" y2="1"><stop offset="0" style="stop-color:hsl(var(--h,210) 100% 68%)"/><stop offset=".55" style="stop-color:hsl(var(--h,210) 95% 55%)"/><stop offset="1" style="stop-color:hsl(calc(var(--h,210) + 28) 90% 46%)"/></linearGradient><linearGradient id="ih${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect class="i3d" x="7" y="11" width="50" height="50" rx="16"/><rect x="7" y="6" width="50" height="50" rx="16" fill="url(#ig${n})"/><path d="M12 24c0-9 6-14 15-14h10c9 0 15 5 15 14-9 5-31 5-40 0z" fill="url(#ih${n})" opacity=".6"/><g class="i3f" transform="translate(0 -3)"><g class="i3s">${IC3G[k]||IC3G._}</g></g><path class="i3sp a" d="M54 8l1.8 4.2L60 14l-4.2 1.8L54 20l-1.8-4.2L48 14l4.2-1.8z"/><path class="i3sp b" d="M9 38l1.3 3 3 1.3-3 1.3L9 46.6l-1.3-3L4.7 42.3l3-1.3z"/></svg>`}
 function vHome(){const L=mList(),groups=[];
 L.forEach(([k,n,i])=>{const g=NAV_GRP[k]||'أخرى';let G=groups.find(x=>x.g===g);if(!G)groups.push(G={g,items:[]});G.items.push([k,n,i])});
 return `<div class="home">${groups.map(G=>`<section class="hsec"><h3>${esc(G.g)}</h3><div class="hgrid">${G.items.map(([k,n,i])=>`<a class="htile" href="#/${k}"><span class="ic">${ic3(k)}</span><b>${esc(n)}</b><small>${esc(HOME_SUB[k]||'')}</small>${k==='checks'?'<span class="bdg" id="chkBadge" style="display:none"></span>':''}</a>`).join('')}</div></section>`).join('')}</div>`}
@@ -4309,7 +4334,7 @@ o.levels.forEach(l=>{l.sections=l.sections||[];l.sections.forEach(s=>{if(s.branc
 document.addEventListener('click',async ev=>{const a=ev.target.closest&&ev.target.closest('a[href^="sbfile:"]');if(!a)return;ev.preventDefault();
 const w=window.open('','_blank');try{const r=await Store.api('api_fileUrl',a.getAttribute('href'));if(w)w.location.href=r.url;else location.href=r.url}catch(e){if(w)w.close();toast(e.message,'bad')}},true);
 async function boot(){window.__booted=true;try{
-const th=lsGet('dir_theme');document.documentElement.dataset.theme=th||'dark';
+const th=lsGet('dir_theme');document.documentElement.dataset.theme=th||'light';
 tipBind();Store.detect();
 if(Store.mode!=='local'){try{await authStart()}catch(err){$('#view').innerHTML='<div class="card" style="margin:12px"><b style="color:var(--bad)">تعذّر الاتصال بالخادم</b><p>'+esc(err.message)+'</p><button class="btn pri" onclick="location.reload()">إعادة المحاولة</button></div>';renderNav();return}}
 renderNav();renderMe();
@@ -4352,7 +4377,7 @@ const bar=`<div class="card"><div class="toolbar"><b>التصدير والطبا
 return bar+h};
 const r0=render;
 render=function(){r0();try{const v=document.getElementById('view');if(!v||UI.route==='home')return;if(v.querySelector('.backbar'))return;
-v.insertAdjacentHTML('afterbegin','<div class="backbar"><a class="btn" href="#/home">🏠 العودة إلى الصفحة الرئيسية</a></div>')}catch(e){}};
+v.insertAdjacentHTML('beforeend','<div class="savebar"><button class="btn pri" data-act="saveNext">💾 حفظ ومتابعة ←</button></div>');v.insertAdjacentHTML('afterbegin','<div class="backbar"><a class="btn" href="#/home">🏠 العودة إلى الصفحة الرئيسية</a></div>')}catch(e){}};
 })();
 
 /* ===== صلاحيات المخرجات (تصدير/طباعة) ===== */
@@ -4373,6 +4398,12 @@ return `<div class="card" style="margin-top:14px"><h3>📤 صلاحيات الم
 <div class="tbl"><table><thead><tr><th>الصفحة</th>${OUT_ROLES.map(r=>`<th>${ROLE_AR[r]}</th>`).join('')}</tr></thead><tbody>${OUT_ROUTES.map(([k,n])=>`<tr><td>${n}</td>${OUT_ROLES.map(r=>`<td><input type="checkbox" data-chg="outR" data-p="${k}" data-r="${r}" ${!(R[k]&&R[k][r]===false)?'checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`}
 Object.assign(CHG,{outP(e){mutate('صلاحيات المخرجات',e.dataset.r+' · '+e.dataset.k,()=>{const m=DB.meta;m.outPerm=m.outPerm||{};m.outPerm[e.dataset.r]=m.outPerm[e.dataset.r]||{};m.outPerm[e.dataset.r][e.dataset.k]=!!e.checked})},
 outR(e){mutate('صلاحيات المخرجات',e.dataset.p+' · '+e.dataset.r,()=>{const m=DB.meta;m.outRoutes=m.outRoutes||{};m.outRoutes[e.dataset.p]=m.outRoutes[e.dataset.p]||{};m.outRoutes[e.dataset.p][e.dataset.r]=!!e.checked})}});
+
+Object.assign(ACT,{async saveNext(){try{await Store.flush()}catch(e){return toast('تعذّر الحفظ: '+(e&&e.message||''),'bad')}
+const L=mList().map(x=>x[0]).filter(k=>k!=='home'),i=L.indexOf(UI.route);
+if(UI.route==='plan'){const ts=['dash','st','an','in','add'],t=UI.pg.tab||'dash',ix=ts.indexOf(t);if(ix>-1&&ix<ts.length-2&&!(ts[ix+1]==='add'&&!can('prog'))){UI.pg.tab=ts[ix+1];toast('✓ حُفظ — التبويب التالي');render();window.scrollTo(0,0);return}}
+toast('✓ حُفظت التعديلات');const nx=L[i+1];location.hash='#/'+(nx||'home');window.scrollTo(0,0)}});
+SAFE_ACT.add('saveNext');
 
 </script>
 </body>
